@@ -520,6 +520,8 @@ class FormTest(unittest.TestCase):
         row = {"타임스탬프": "2026. 11. 30 오후 3:00:00", form.PARTICIPANT_TITLE: participant,
                form.ORDER_TITLE: list(form.ORDER_CHOICES)[position], "의견 (선택)": ""}
         row.update({title: str(tlx) for title in form.TLX_TITLES})
+        row.update({title: "8" for title in form.SATISFACTION_TITLES})
+        row.update({title: ("" if position < 2 else "좋았음") for title in form.OPEN_TITLES})
         row.update({col: (f"{ranks[c]}위" if ranks else "") for c, col in self.PREF.items()})
         return row
 
@@ -529,19 +531,25 @@ class FormTest(unittest.TestCase):
             self._row("P03", 2, 7, {"C1": 3, "C2": 2, "C3": 1}),
             self._row("P00", 0, 9),                                   # 테스트 번호는 뺀다
         ])
-        out, warns = form.convert(responses, {"P03": ["C2", "C1", "C3"]})   # 배정표(C1-C3-C2)와 다름
+        out, notes, warns = form.convert(responses, {"P03": ["C2", "C1", "C3"]})   # 배정표(C1-C3-C2)와 다름
         tlx = out[out["item"] == "tlx_mental"].set_index("condition")["value"]
         self.assertEqual(tlx.to_dict(), {"C1": 50.0, "C2": 20.0, "C3": 70.0})
         rank = out[out["item"] == "preference_rank"].set_index("condition")["value"]
         self.assertEqual(rank.to_dict(), {"C1": 3.0, "C2": 2.0, "C3": 1.0})
         self.assertEqual(set(out["participant"]), {"P03"})
+        sat = out[out["item"] == "sat_flow"].set_index("condition")["value"]
+        self.assertEqual(sat.to_dict(), {"C1": 8.0, "C2": 8.0, "C3": 8.0})   # 만족도는 0~10 그대로
+        self.assertEqual(len(notes), 3)                                          # 서술형 3개, 세 번째 응답에만
+        self.assertEqual(set(notes["participant"]), {"P03"})
         self.assertEqual(warns, [])
-        self.assertIn("tlx", stats.h5(pd.concat([out, out.assign(participant="P04")])))
+        h5 = stats.h5(pd.concat([out, out.assign(participant="P04")]))
+        self.assertIn("tlx", h5)
+        self.assertEqual(h5["satisfaction_items"].shape, (5, 3))
 
     def test_falls_back_to_assignment_table_and_warns(self):
         responses = pd.DataFrame([self._row("P03", 0, 2), self._row("P03", 0, 4),
                                   self._row("P03", 2, 6, {"C1": 1, "C2": 1, "C3": 3})])
-        out, warns = form.convert(responses, {})
+        out, _, warns = form.convert(responses, {})
         tlx = out[out["item"] == "tlx_effort"].set_index("condition")["value"]
         self.assertEqual(tlx.to_dict(), {"C1": 40.0, "C2": 60.0})          # P03 배정: C1-C3-C2, 나중 응답
         self.assertTrue(any("두 번" in w for w in warns))

@@ -47,6 +47,8 @@ PARTICIPANT_COLUMNS = [
 QUESTIONNAIRE_COLUMNS = ["participant", "condition", "item", "value"]
 TLX_ITEMS = ["tlx_mental", "tlx_physical", "tlx_temporal", "tlx_performance", "tlx_effort", "tlx_frustration"]
 PREFERENCE_ITEM = "preference_rank"
+# 만족도 (강민진 파일럿 설문에서 가져옴, 0~10, 높을수록 좋음). 가설 검정이 아니라 보조 기술통계
+SATISFACTION_ITEMS = ["sat_ease", "sat_learn", "sat_flow", "sat_accuracy", "sat_intent"]
 
 POINTER_EVENTS = {"pointerdown", "pointermove", "pointerup", "pointercancel"}
 APP_EVENTS = {

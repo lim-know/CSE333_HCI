@@ -6,12 +6,13 @@
 2. 없으면 참가자 번호로 배정표(validate_log.ORDERS)에서 찾는다
 
 NASA-TLX 는 폼에서 0~10 으로 받으므로 10을 곱해 0~100 으로 맞춘다 (분석 계획 5장).
-선호 순위는 1~3 (1 = 가장 선호).
+만족도 5문항은 0~10 그대로 둔다 (보조 기술통계). 선호 순위는 1~3 (1 = 가장 선호).
+서술형 답은 숫자가 아니라서 comments.csv (participant, item, text) 로 따로 쓴다.
 
 사용법:
     1. 구글 폼 → 응답 → 점 세 개 → "응답 다운로드(.csv)" (zip 이면 풀기)
     2. python form_to_questionnaire.py <응답.csv> [--data ../data/raw]
-       → <데이터 폴더>/questionnaire.csv 를 새로 쓴다 (응답 CSV 전체로 매번 다시 만든다)
+       → <데이터 폴더>/questionnaire.csv 와 comments.csv 를 새로 쓴다 (응답 CSV 전체로 매번 다시 만든다)
 
 P00(테스트)는 뺀다. 같은 참가자·같은 순번이 두 번 있으면 나중 응답을 쓰고 주의를 띄운다.
 """
@@ -24,12 +25,26 @@ from pathlib import Path
 
 import pandas as pd
 
-from logdata import PREFERENCE_ITEM, QUESTIONNAIRE_COLUMNS, TLX_ITEMS
+from logdata import PREFERENCE_ITEM, QUESTIONNAIRE_COLUMNS, SATISFACTION_ITEMS, TLX_ITEMS
 from validate_log import expected_order
 
 # 폼 문항 제목 → 분석 항목 (questionnaire-form.gs 의 TLX 와 같은 순서·제목)
 TLX_TITLES = dict(zip(["정신적 요구", "신체적 요구", "시간적 요구", "수행", "노력", "좌절감"], TLX_ITEMS))
 TLX_SCALE = 10                          # 폼 0~10 → 0~100
+SATISFACTION_TITLES = dict(zip([
+    "이 조작 방식은 사용하기 쉬웠다.",
+    "이 조작 방식은 배우기 쉬웠다.",
+    "펜 설정을 바꾸는 동안 필기 흐름이 잘 유지되었다.",
+    "원하는 펜 종류와 굵기를 정확하게 설정할 수 있었다.",
+    "실제 필기에서도 이 조작 방식을 사용하고 싶다.",
+], SATISFACTION_ITEMS))
+# 서술형 (세 번째 응답에만 있음) → comments.csv 의 item
+OPEN_TITLES = {
+    "가장 사용하기 편했던 필기 방식과 그 이유": "most_comfortable",
+    "가장 불편했던 필기 방식과 그 이유": "least_comfortable",
+    "실험적인 부분에서 부족한 점이 있다면 적어주세요.": "experiment_feedback",
+}
+COMMENT_COLUMNS = ["participant", "item", "text"]
 PARTICIPANT_TITLE = "참가자 번호"
 ORDER_TITLE = "방금 끝난 방법은 몇 번째인가요?"
 ORDER_CHOICES = {"첫 번째": 0, "두 번째": 1, "세 번째 (마지막)": 2}
@@ -62,10 +77,13 @@ def session_orders(data_root: Path | None) -> dict[str, list[str]]:
             for row in sessions.itertuples() if isinstance(row.condition_order, str)}
 
 
-def convert(responses: pd.DataFrame, orders: dict[str, list[str]]) -> tuple[pd.DataFrame, list[str]]:
-    """응답 표 → (questionnaire 긴 형식, 주의 목록)."""
+def convert(responses: pd.DataFrame, orders: dict[str, list[str]]
+            ) -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
+    """응답 표 → (questionnaire 긴 형식, 서술형 답, 주의 목록)."""
     warnings: list[str] = []
-    missing = [t for t in [PARTICIPANT_TITLE, ORDER_TITLE, *TLX_TITLES] if t not in responses.columns]
+    comments: list[dict] = []
+    required = [PARTICIPANT_TITLE, ORDER_TITLE, *TLX_TITLES, *SATISFACTION_TITLES]
+    missing = [t for t in required if t not in responses.columns]
     if missing:
         raise ValueError(f"응답 CSV에 없는 열: {missing} (폼 문항 제목이 바뀌었으면 이 파일의 대응표를 고친다)")
     pref_columns = _preference_columns(list(responses.columns))
@@ -94,10 +112,18 @@ def convert(responses: pd.DataFrame, orders: dict[str, list[str]]) -> tuple[pd.D
         if key in seen:
             warnings.append(f"{participant} {position + 1}번째 응답이 두 번 있음 → 나중 것({index + 2}행) 사용")
             rows = [row for row in rows if row["_key"] != key]
+            comments = [c for c in comments if c["_key"] != key]
         seen[key] = index
         for title, item in TLX_TITLES.items():
             rows.append({"participant": participant, "condition": condition, "item": item,
                          "value": float(r[title]) * TLX_SCALE, "_key": key})
+        for title, item in SATISFACTION_TITLES.items():
+            rows.append({"participant": participant, "condition": condition, "item": item,
+                         "value": float(r[title]), "_key": key})
+        for title, item in OPEN_TITLES.items():
+            text = r.get(title)
+            if isinstance(text, str) and text.strip():
+                comments.append({"participant": participant, "item": item, "text": text.strip(), "_key": key})
         ranks = {cond: RANKS.get(str(r[col]).strip()) for col, cond in pref_columns.items()}
         if position == 2:
             if sorted(v for v in ranks.values() if v is not None) != [1, 2, 3]:
@@ -114,7 +140,8 @@ def convert(responses: pd.DataFrame, orders: dict[str, list[str]]) -> tuple[pd.D
         if not (group["item"] == PREFERENCE_ITEM).any():
             warnings.append(f"{participant}: 선호 순위 없음")
     out = out.sort_values(["participant", "condition", "item"], ignore_index=True)
-    return out, warnings
+    notes = pd.DataFrame(comments, columns=[*COMMENT_COLUMNS, "_key"]).drop(columns="_key")
+    return out, notes, warnings
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -125,12 +152,14 @@ def main(argv: list[str] | None = None) -> int:
 
     root = Path(args.data)
     responses = pd.read_csv(args.responses, dtype=str, encoding="utf-8-sig")
-    out, warnings = convert(responses, session_orders(root))
+    out, notes, warnings = convert(responses, session_orders(root))
     root.mkdir(parents=True, exist_ok=True)
     out.to_csv(root / "questionnaire.csv", index=False, lineterminator="\n")
+    notes.to_csv(root / "comments.csv", index=False, lineterminator="\n")
     for message in warnings:
         print(f"[주의] {message}")
     print(f"questionnaire.csv: 참가자 {out['participant'].nunique()}명, {len(out)}행 → {root / 'questionnaire.csv'}")
+    print(f"comments.csv: 서술형 답 {len(notes)}개 → {root / 'comments.csv'}")
     return 0
 
 

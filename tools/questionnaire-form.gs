@@ -1,18 +1,20 @@
-// Count & Tune 실험 설문 폼(NASA-TLX + 선호 순위)을 만드는 Google Apps Script.
-// 담당: 정원준 (분석). 응답은 analysis/form_to_questionnaire.py 로 questionnaire.csv 가 된다.
+// Count & Tune 실험 설문 폼(NASA-TLX + 만족도 + 선호 순위)을 만드는 Google Apps Script.
+// 담당: 정원준 (분석). 만족도 문항과 서술형 문항은 강민진의 파일럿 설문에서 가져왔다 (11/29 팀 합의).
+// 응답은 analysis/form_to_questionnaire.py 로 questionnaire.csv(숫자)와 comments.csv(서술형)가 된다.
 //
 // 쓰는 법: script.google.com → 새 프로젝트 → 이 파일 내용을 붙여넣기 → makeForm 실행 → 권한 승인.
 // 실행 로그에 응답용 주소와 편집용 주소가 나온다. 다시 실행하면 폼이 하나 더 생긴다 (기존 폼은 그대로).
 //
 // 구조 (참가자 한 명이 조건마다 한 번씩, 모두 세 번 낸다):
-//   1쪽: 참가자 번호, 방금 끝난 방법이 몇 번째인지, NASA-TLX 6문항
+//   1쪽: 참가자 번호, 방금 끝난 방법이 몇 번째인지, NASA-TLX 6문항, 만족도 5문항
 //        → 첫째·둘째면 제출, 셋째면 2쪽으로
-//   2쪽: 세 방법 선호 순위 (열마다 하나만), 의견(선택)
-// 조건 이름(C1~C3)은 묻지 않는다. 참가자 번호와 "몇 번째"로 배정표(task.js ORDERS)에서 찾는다.
+//   2쪽: 세 방법 선호 순위 (열마다 하나만), 서술형 3문항
+// 조건 이름(C1~C3)은 묻지 않는다. 참가자 번호와 "몇 번째"로 세션의 조건 순서에서 찾는다.
 //
-// NASA-TLX 척도: 원래는 0~100을 21칸(5점 간격)으로 받지만, 구글 폼 선형 배율은 최대 0~10이라
-// 0~10(11칸)으로 받고 분석에서 ×10 한다 (analysis-plan.md 5장). 점수가 높을수록 부하가 크다.
-// 수행(performance)도 원래 TLX처럼 0 = 완벽, 10 = 실패 방향이다.
+// 척도: 모든 점수 문항을 0~10(11칸)으로 통일한다 (11/29 팀 합의, 칸 수가 섞이면 헷갈림).
+// NASA-TLX는 원래 0~100을 21칸으로 받으므로 분석에서 ×10 한다 (analysis-plan.md 5장).
+// TLX는 높을수록 부하가 크다. 수행(performance)도 원래 TLX처럼 0 = 완벽, 10 = 실패 방향이다.
+// 만족도는 높을수록 좋다 (0 = 전혀 그렇지 않다, 10 = 매우 그렇다).
 //
 // 참가자가 어느 방법이 우리 팀 기법인지 알지 못하게, 폼에는 Count & Tune 이라는 이름을 쓰지 않는다
 // (다른 팀 학생이 참가자라 프로젝트 이름을 안다. 요구 특성 방지).
@@ -28,10 +30,26 @@ const TLX = [
   ["좌절감", "과제를 하는 동안 얼마나 불안하거나, 짜증 나거나, 스트레스를 받았나요?", "매우 낮음", "매우 높음"],
 ];
 
+// 강민진 파일럿 설문 문항 (정신적 부담은 TLX와 겹치고, 손가락+펜 동작은 툴바+슬라이더에 해당이 없어 뺐다)
+const SATISFACTION = [
+  "이 조작 방식은 사용하기 쉬웠다.",
+  "이 조작 방식은 배우기 쉬웠다.",
+  "펜 설정을 바꾸는 동안 필기 흐름이 잘 유지되었다.",
+  "원하는 펜 종류와 굵기를 정확하게 설정할 수 있었다.",
+  "실제 필기에서도 이 조작 방식을 사용하고 싶다.",
+];
+
 const METHODS = [
   "툴바 + 슬라이더 (펜은 툴바에서 누르고, 굵기는 슬라이더로)",
   "툴바 + 손가락 굵기 (펜은 툴바에서 고르고, 굵기는 손가락을 댄 채 펜을 끌어서)",
   "손가락 개수 + 펜 끌기 (손가락 개수로 펜을 고르고, 그대로 펜을 끌어 굵기까지)",
+];
+
+// 서술형 [제목, 필수인지]
+const OPEN_ENDED = [
+  ["가장 사용하기 편했던 필기 방식과 그 이유", true],
+  ["가장 불편했던 필기 방식과 그 이유", true],
+  ["실험적인 부분에서 부족한 점이 있다면 적어주세요.", false],
 ];
 
 function makeForm() {
@@ -60,7 +78,7 @@ function makeForm() {
     .setRequired(true);
 
   form.addSectionHeaderItem()
-    .setTitle("방금 끝난 방법에 대한 질문")
+    .setTitle("방금 끝난 방법에 대한 질문 (1)")
     .setHelpText("방금 사용한 방법으로 과제를 할 때를 떠올리며, 각 문항에 0~10 중 하나를 고르세요.");
   TLX.forEach(([title, help, low, high]) => {
     form.addScaleItem()
@@ -68,6 +86,17 @@ function makeForm() {
       .setHelpText(help)
       .setBounds(0, 10)
       .setLabels(low, high)
+      .setRequired(true);
+  });
+
+  form.addSectionHeaderItem()
+    .setTitle("방금 끝난 방법에 대한 질문 (2)")
+    .setHelpText("각 문장에 얼마나 동의하는지 0~10 중 하나를 고르세요.");
+  SATISFACTION.forEach((title) => {
+    form.addScaleItem()
+      .setTitle(title)
+      .setBounds(0, 10)
+      .setLabels("전혀 그렇지 않다", "매우 그렇다")
       .setRequired(true);
   });
 
@@ -91,9 +120,9 @@ function makeForm() {
       .build())
     .setRequired(true);
 
-  form.addParagraphTextItem()
-    .setTitle("의견 (선택)")
-    .setHelpText("좋았던 점, 불편했던 점, 헷갈렸던 점 등 자유롭게 적어 주세요.");
+  OPEN_ENDED.forEach(([title, required]) => {
+    form.addParagraphTextItem().setTitle(title).setRequired(required);
+  });
 
   Logger.log("응답용 주소: " + form.getPublishedUrl());
   Logger.log("편집용 주소: " + form.getEditUrl());

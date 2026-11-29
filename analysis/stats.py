@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pingouin as pg
 
-from logdata import PREFERENCE_ITEM, TLX_ITEMS
+from logdata import PREFERENCE_ITEM, SATISFACTION_ITEMS, TLX_ITEMS
 
 TIME = "time_prev_ink_to_correct"   # 주 지표: 이전 상태 마지막 획 끝 → 목표 상태 첫 획
 OUTLIER_MAD = 3.0                   # 6장: 참가자 × 조건 × 단계 종류 안에서 로그 시간이 중앙값 ± 3 MAD 밖
@@ -223,7 +223,10 @@ def h5(questionnaire: pd.DataFrame) -> dict:
     rank, dropped_rank = complete_cases(rank, "preference_rank")
     out = {"tlx_desc": descriptives(tlx, "tlx_raw"), "dropped_tlx": dropped_tlx,
            "rank_desc": descriptives(rank, "preference_rank"), "dropped_rank": dropped_rank,
-           "tlx_items": q[q["item"].isin(TLX_ITEMS)].groupby(["item", "condition"])["value"].mean().unstack()}
+           "tlx_items": q[q["item"].isin(TLX_ITEMS)].groupby(["item", "condition"])["value"].mean().unstack(),
+           # 보조: 만족도 문항별 조건 평균 (검정하지 않음)
+           "satisfaction_items": q[q["item"].isin(SATISFACTION_ITEMS)].groupby(["item", "condition"])["value"]
+           .mean().unstack()}
     out["tlx"] = one_way(tlx, "tlx_raw", parametric=False)
     out["rank"] = one_way(rank, "preference_rank", parametric=False)
     return out

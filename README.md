@@ -50,7 +50,7 @@ cd analysis
 cd analysis
 ..\.venv\Scripts\python collect.py "$env:USERPROFILE\Downloads"   # 파일 정리 + 세션당 35개인지 확인
 ..\.venv\Scripts\python validate_log.py ..\data\raw                # 오류 0건인지 확인
-..\.venv\Scripts\python form_to_questionnaire.py <폼 응답.csv>    # 설문(구글 폼) → data\raw\questionnaire.csv
+..\.venv\Scripts\python form_to_questionnaire.py <폼 응답.csv>    # 설문(구글 폼) → data\raw\questionnaire.csv, comments.csv
 ..\.venv\Scripts\python analyze.py ..\data\raw                     # 결과 표는 analysis\output\
 ```
 
