@@ -31,6 +31,9 @@ from validate_log import expected_order
 # 폼 문항 제목 → 분석 항목 (questionnaire-form.gs 의 TLX 와 같은 순서·제목)
 TLX_TITLES = dict(zip(["정신적 요구", "신체적 요구", "시간적 요구", "수행", "노력", "좌절감"], TLX_ITEMS))
 TLX_SCALE = 10                          # 폼 0~10 → 0~100
+# 11/29 강민진이 폼에서 "수행" 척도를 0 = 실패, 10 = 완벽으로 뒤집었다 (다른 문항처럼 왼쪽이 낮음).
+# 원래 NASA-TLX 수행은 0 = 완벽이고 모든 문항이 "높을수록 부하"라서, 이 문항만 10 - 값 으로 되돌린다.
+TLX_REVERSED = {"수행"}
 SATISFACTION_TITLES = dict(zip([
     "이 조작 방식은 사용하기 쉬웠다.",
     "이 조작 방식은 배우기 쉬웠다.",
@@ -46,12 +49,19 @@ OPEN_TITLES = {
 }
 COMMENT_COLUMNS = ["participant", "item", "text"]
 PARTICIPANT_TITLE = "참가자 번호"
-ORDER_TITLE = "방금 끝난 방법은 몇 번째인가요?"
-ORDER_CHOICES = {"첫 번째": 0, "두 번째": 1, "세 번째 (마지막)": 2}
+# 11/29 강민진이 질문과 보기를 바꿨다 (원래 "방금 끝난 방법은 몇 번째인가요?" / "첫 번째"...).
+ORDER_TITLE = "현재까지 몇 개의 실험을 수행하셨나요?"
+# 보기는 띄어쓰기와 "(마지막)"을 지우고 비교한다 → 옛 보기("세 번째 (마지막)")도 읽힌다
+ORDER_CHOICES = {"첫번째": 0, "두번째": 1, "세번째": 2}
 PREFERENCE_TITLE = "선호 순위"
 # 선호 순위 표의 행(방법 설명)에 들어 있는 말 → 조건
 METHOD_KEYS = {"슬라이더": "C1", "손가락 굵기": "C2", "손가락 개수": "C3"}
 RANKS = {"1위": 1, "2위": 2, "3위": 3}
+
+
+def _order_key(value) -> str:
+    """'세 번째 (마지막)' → '세번째'. 보기 문구가 조금 달라도 같은 순번으로 읽는다."""
+    return re.sub(r"\s+", "", str(value).replace("(마지막)", ""))
 
 
 def _preference_columns(columns: list[str]) -> dict[str, str]:
@@ -94,7 +104,7 @@ def convert(responses: pd.DataFrame, orders: dict[str, list[str]]
         participant = str(r[PARTICIPANT_TITLE]).strip().upper()
         if participant == "P00":
             continue
-        position = ORDER_CHOICES.get(str(r[ORDER_TITLE]).strip())
+        position = ORDER_CHOICES.get(_order_key(r[ORDER_TITLE]))
         if position is None:
             warnings.append(f"{index + 2}행 {participant}: 순번 '{r[ORDER_TITLE]}'을 알 수 없음 → 뺌")
             continue
@@ -115,8 +125,11 @@ def convert(responses: pd.DataFrame, orders: dict[str, list[str]]
             comments = [c for c in comments if c["_key"] != key]
         seen[key] = index
         for title, item in TLX_TITLES.items():
+            raw = float(r[title])
+            if title in TLX_REVERSED:
+                raw = 10 - raw
             rows.append({"participant": participant, "condition": condition, "item": item,
-                         "value": float(r[title]) * TLX_SCALE, "_key": key})
+                         "value": raw * TLX_SCALE, "_key": key})
         for title, item in SATISFACTION_TITLES.items():
             rows.append({"participant": participant, "condition": condition, "item": item,
                          "value": float(r[title]), "_key": key})
