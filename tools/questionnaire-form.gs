@@ -13,7 +13,8 @@
 //
 // 척도: 모든 점수 문항을 0~10(11칸)으로 통일한다 (11/29 팀 합의, 칸 수가 섞이면 헷갈림).
 // NASA-TLX는 원래 0~100을 21칸으로 받으므로 분석에서 ×10 한다 (analysis-plan.md 5장).
-// TLX는 높을수록 부하가 크다. 수행(performance)도 원래 TLX처럼 0 = 완벽, 10 = 실패 방향이다.
+// TLX는 높을수록 부하가 크다. 단 수행(performance)은 11/29 강민진 수정으로 0 = 실패, 10 = 완벽이다
+// (다른 문항처럼 왼쪽이 낮음). 원래 TLX 방향(0 = 완벽)은 form_to_questionnaire.py 가 10 - 값 으로 되돌린다.
 // 만족도는 높을수록 좋다 (0 = 전혀 그렇지 않다, 10 = 매우 그렇다).
 //
 // 참가자가 어느 방법이 우리 팀 기법인지 알지 못하게, 폼에는 Count & Tune 이라는 이름을 쓰지 않는다
@@ -25,7 +26,7 @@ const TLX = [
   ["정신적 요구", "생각하기, 기억하기, 판단하기 등 정신적으로 얼마나 부담이 되었나요?", "매우 낮음", "매우 높음"],
   ["신체적 요구", "손과 팔을 움직이는 등 신체적으로 얼마나 부담이 되었나요?", "매우 낮음", "매우 높음"],
   ["시간적 요구", "과제를 하는 동안 얼마나 시간에 쫓기거나 서둘러야 한다고 느꼈나요?", "매우 낮음", "매우 높음"],
-  ["수행", "과제를 얼마나 잘 해냈다고 생각하나요? (0이 완벽, 10이 실패)", "완벽", "실패"],
+  ["수행", "과제를 얼마나 잘 해냈다고 생각하나요? (0이 실패, 10이 완벽)", "실패", "완벽"],
   ["노력", "그만큼 해내려고 얼마나 애써야 했나요?", "매우 낮음", "매우 높음"],
   ["좌절감", "과제를 하는 동안 얼마나 불안하거나, 짜증 나거나, 스트레스를 받았나요?", "매우 낮음", "매우 높음"],
 ];
@@ -74,7 +75,7 @@ function makeForm() {
       .build());
 
   const order = form.addMultipleChoiceItem()
-    .setTitle("방금 끝난 방법은 몇 번째인가요?")
+    .setTitle("현재까지 몇 개의 실험을 수행하셨나요?")   // 11/29 강민진 수정 (원래 "방금 끝난 방법은 몇 번째인가요?")
     .setRequired(true);
 
   form.addSectionHeaderItem()
@@ -104,9 +105,10 @@ function makeForm() {
     .setTitle("세 방법 비교")
     .setHelpText("세 방법을 모두 써 보셨습니다. 쓰고 싶은 순서대로 순위를 매겨 주세요.");
   order.setChoices([
-    order.createChoice("첫 번째", FormApp.PageNavigationType.SUBMIT),
-    order.createChoice("두 번째", FormApp.PageNavigationType.SUBMIT),
-    order.createChoice("세 번째 (마지막)", last),
+    order.createChoice("첫번째", FormApp.PageNavigationType.SUBMIT),
+    order.createChoice("두번째", FormApp.PageNavigationType.SUBMIT),
+    order.createChoice("세번째", last),
+    // 보기 문구를 폼 편집 화면에서 고치면 보기별 이동이 풀릴 수 있다 (11/29 실제로 풀림). 고친 뒤 응답 화면에서 확인한다
   ]);
 
   form.addGridItem()

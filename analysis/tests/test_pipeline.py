@@ -509,6 +509,15 @@ class StatsTest(unittest.TestCase):
         self.assertTrue(self.prepared.loc[self.prepared["prev_ink_fallback"], "used_for_time"].any())
 
 
+class FewParticipantsTest(unittest.TestCase):
+    def test_rm_anova_skipped_with_two_participants(self):
+        cells = pd.DataFrame({"participant": ["P01"] * 3 + ["P02"] * 3, "condition": ["C1", "C2", "C3"] * 2,
+                              "log_t": [8.1, 8.6, 8.3, 8.4, 8.9, 8.4]})
+        out = stats.one_way(cells, "log_t")
+        self.assertIsInstance(out["anova"], str)          # 본실험 첫날(2명)에도 분석이 멈추지 않는다
+        self.assertIn("friedman", out)
+
+
 class FormTest(unittest.TestCase):
     """구글 폼 응답 CSV → questionnaire.csv (tools/questionnaire-form.gs 의 문항 제목 기준)."""
 
@@ -534,7 +543,9 @@ class FormTest(unittest.TestCase):
         out, notes, warns = form.convert(responses, {"P03": ["C2", "C1", "C3"]})   # 배정표(C1-C3-C2)와 다름
         tlx = out[out["item"] == "tlx_mental"].set_index("condition")["value"]
         self.assertEqual(tlx.to_dict(), {"C1": 50.0, "C2": 20.0, "C3": 70.0})
-        rank = out[out["item"] == "preference_rank"].set_index("condition")["value"]
+        perf = out[out["item"] == "tlx_performance"].set_index("condition")["value"]
+        self.assertEqual(perf.to_dict(), {"C1": 50.0, "C2": 80.0, "C3": 30.0})   # 폼 0=실패 → 10-값
+        rank =out[out["item"] == "preference_rank"].set_index("condition")["value"]
         self.assertEqual(rank.to_dict(), {"C1": 3.0, "C2": 2.0, "C3": 1.0})
         self.assertEqual(set(out["participant"]), {"P03"})
         sat = out[out["item"] == "sat_flow"].set_index("condition")["value"]
@@ -555,6 +566,10 @@ class FormTest(unittest.TestCase):
         self.assertTrue(any("두 번" in w for w in warns))
         self.assertTrue(any("선호 순위가" in w for w in warns))
         self.assertTrue(any("TLX가 있는 조건" in w for w in warns))
+
+    def test_order_choice_wording_variants(self):
+        for text, position in [("첫번째", 0), ("두 번째", 1), ("세 번째 (마지막)", 2), (" 세번째 ", 2)]:
+            self.assertEqual(form.ORDER_CHOICES.get(form._order_key(text)), position, text)
 
 
 class SampleTest(unittest.TestCase):

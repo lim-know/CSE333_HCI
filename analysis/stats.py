@@ -106,6 +106,18 @@ def complete_cases(cells: pd.DataFrame, dv: str) -> tuple[pd.DataFrame, list[str
     return cells[cells["participant"].isin(keep)], dropped
 
 
+def _rm_anova(cells: pd.DataFrame, dv: str, **kwargs):
+    """pingouin rm_anova. 참가자 수가 조건 수 이하이면 건너뛴다.
+
+    pingouin 은 보정 여부와 상관없이 구형성 검정(Mauchly)을 계산하는데, 참가자가 조건 수보다
+    적거나 같으면(예: 본실험 첫날 2명) 0으로 나누기 오류가 난다. 그때는 표 대신 안내 문구를 돌려준다.
+    """
+    n, k = cells["participant"].nunique(), cells["condition"].nunique()
+    if n <= k:
+        return f"건너뜀: 참가자 {n}명 (조건 {k}개보다 많아야 RM-ANOVA 를 계산함)"
+    return pg.rm_anova(data=cells, dv=dv, within="condition", subject="participant", **kwargs)
+
+
 def one_way(cells: pd.DataFrame, dv: str, parametric: bool = True) -> dict:
     """조건 하나짜리 반복측정 분석. parametric=True 면 RM-ANOVA + 대응 t(Holm), 항상 Friedman + Wilcoxon(Holm)."""
     common = dict(data=cells, dv=dv, within="condition", subject="participant")
@@ -115,7 +127,7 @@ def one_way(cells: pd.DataFrame, dv: str, parametric: bool = True) -> dict:
     }
     if parametric:
         # correction=True: 구형성이 깨졌을 때 쓰는 Greenhouse-Geisser 보정 p값(p_GG_corr)도 같이 낸다
-        out["anova"] = pg.rm_anova(**common, correction=True, effsize="ng2")
+        out["anova"] = _rm_anova(cells, dv, correction=True, effsize="ng2")
         out["pairs"] = pg.pairwise_tests(**common, padjust="holm", effsize="hedges")
     return out
 
@@ -249,4 +261,4 @@ def order_effect(prepared: pd.DataFrame) -> dict:
     cells["condition"] = cells["condition"].astype(int).astype(str)
     cells, _ = complete_cases(cells, "log_t")
     return {"desc": cells.groupby("condition")["log_t"].mean().pipe(np.exp).rename("geo_mean_ms"),
-            "anova": pg.rm_anova(data=cells, dv="log_t", within="condition", subject="participant")}
+            "anova": _rm_anova(cells, "log_t")}
