@@ -15,6 +15,7 @@ ANALYSIS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ANALYSIS))
 
 import collect  # noqa: E402
+import figures  # noqa: E402
 import form_to_questionnaire as form  # noqa: E402
 import make_sample_data  # noqa: E402
 import stats  # noqa: E402
@@ -570,6 +571,23 @@ class FormTest(unittest.TestCase):
     def test_order_choice_wording_variants(self):
         for text, position in [("첫번째", 0), ("두 번째", 1), ("세 번째 (마지막)", 2), (" 세번째 ", 2)]:
             self.assertEqual(form.ORDER_CHOICES.get(form._order_key(text)), position, text)
+
+
+class FigureTest(unittest.TestCase):
+    def test_within_ci_removes_between_person_offset(self):
+        # 사람마다 수준만 다르고 조건 차이는 같으면, 반복측정 구간의 폭은 0 이다
+        wide = pd.DataFrame({"C1": [1.0, 5.0, 9.0], "C2": [2.0, 6.0, 10.0], "C3": [3.0, 7.0, 11.0]})
+        mean, half = figures.within_ci(wide)
+        self.assertEqual(mean.tolist(), [5.0, 6.0, 7.0])
+        self.assertTrue(np.allclose(half, 0))
+
+    def test_makes_all_four_figures_from_sample(self):
+        with tempfile.TemporaryDirectory() as tmp, warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            self.assertEqual(figures.main(str(SAMPLE), tmp), 0)
+            names = {p.name for p in Path(tmp).iterdir()}
+        for stem in ["fig1_h1_switch_time", "fig2_h2_size_time", "fig3_errors", "fig4_workload"]:
+            self.assertTrue({f"{stem}.png", f"{stem}.svg", f"{stem}.csv"} <= names, stem)
 
 
 class SampleTest(unittest.TestCase):

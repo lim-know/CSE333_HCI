@@ -221,16 +221,24 @@ def h4(prepared: pd.DataFrame) -> dict:
             **one_way(cells, "errors_per_100", parametric=False)}
 
 
-def h5(questionnaire: pd.DataFrame) -> dict:
-    """H5 작업 부하: C3가 낮고 선호됨. Raw TLX(6문항 평균)와 선호 순위, 둘 다 Friedman → Wilcoxon (Holm)."""
-    if questionnaire.empty:
-        return {}
+def questionnaire_cells(questionnaire: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """H5 에 쓰는 참가자 × 조건 값: (Raw TLX = 6문항 평균, 선호 순위). 그림(figures.py)도 같은 값을 쓴다."""
     q = questionnaire.copy()
     q["value"] = pd.to_numeric(q["value"], errors="coerce")
     tlx = (q[q["item"].isin(TLX_ITEMS)].groupby(["participant", "condition"], as_index=False)["value"].mean()
            .rename(columns={"value": "tlx_raw"}))
     rank = (q[q["item"] == PREFERENCE_ITEM][["participant", "condition", "value"]]
             .rename(columns={"value": "preference_rank"}))
+    return tlx, rank
+
+
+def h5(questionnaire: pd.DataFrame) -> dict:
+    """H5 작업 부하: C3가 낮고 선호됨. Raw TLX(6문항 평균)와 선호 순위, 둘 다 Friedman → Wilcoxon (Holm)."""
+    if questionnaire.empty:
+        return {}
+    q = questionnaire.copy()
+    q["value"] = pd.to_numeric(q["value"], errors="coerce")
+    tlx, rank = questionnaire_cells(q)
     tlx, dropped_tlx = complete_cases(tlx, "tlx_raw")
     rank, dropped_rank = complete_cases(rank, "preference_rank")
     out = {"tlx_desc": descriptives(tlx, "tlx_raw"), "dropped_tlx": dropped_tlx,
