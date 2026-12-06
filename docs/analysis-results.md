@@ -4,7 +4,8 @@
 
 **진행 상태**
 - 끝남: 분석 계획에 정한 검정(H1~H5)과 계획에 있던 보조 분석(순서 효과, 민감도, 시간 나누기). 12/2에 돌렸고, 포스터 숫자가 이것이다.
-- 아직 안 함: 5장의 추가 분석 5~9번(학습 곡선, 오류 원인, 동등성 구간, 임계값 민감도, 서술형). 리포트용 Results 문장(6장은 초안)과 그림 배치도 아직이다.
+- 12/6 추가: 5장 7번(조건 차이의 신뢰구간)을 끝냈다. 코드는 `analysis/supplementary.py`이고, 숫자는 3장 H1~H3에 넣었다.
+- 아직 안 함: 5장의 나머지 추가 분석(학습 곡선, 오류 원인, 시작점 민감도, 서술형). 임계값 민감도(8번)는 하지 않기로 했다(5장). 리포트용 Results 문장(6장은 초안)과 그림 배치도 아직이다.
 
 - **방법과 그 이유**는 [분석 계획](analysis-plan.md)에 있다. 이 문서는 **결과, 리포트에 쓸 문장, 앞으로 할 분석, 자료 위치**를 모은 것이다.
 - 최종 리포트 마감은 12/18(금)이다. 팀 논문은 참고문헌을 빼고 6쪽이며, 개인 보고서는 뒤에 붙인다.
@@ -22,16 +23,16 @@
 
 | 가설 (제안서) | 결과 | 판정 |
 |---|---|---|
-| **H1** 펜+굵기 단계: C3가 C1·C2보다 빠르다 | C1 4.16 s, C2 5.65 s, C3 4.42 s. C2만 느리고, C1과 C3는 차이가 없다 | **일부 지지** (C3 < C2는 맞고, C3 < C1은 아님) |
+| **H1** 펜+굵기 단계: C3가 C1·C2보다 빠르다 | C1 4.16 s, C2 5.65 s, C3 4.42 s. C2만 느리고, C1과 C3는 유의한 차이가 없다 | **일부 지지** (C3 < C2는 맞고, C3 < C1은 아님) |
 | **H2** 굵기만 단계: C2 ≈ C3, 둘 다 C1보다 빠르다 | C1 3.07 s, C2 3.56 s, C3 4.22 s. 차이가 뚜렷하지 않고, 방향은 오히려 C1이 가장 빠르다. C2–C3 동등성도 보이지 못했다 | **지지 안 됨** |
 | **H3** 첫 시도 굵기 오차: C3가 C1보다 나쁘지 않다 | 비열등성 성립 (p < .001). 첫 시도 성공률은 C1 96%, C2 88%, C3 90% | **지지** |
 | **H4** 모드 오류: C3가 C1보다 많다 (예상한 비용) | 펜 다운 100회당 C1 0.13, C2 1.56, C3 0.78. C3 > C1 (Holm p = .018) | **지지** (예상한 대로 비용이 있다) |
 | **H5** 작업 부하: C3가 낮고 더 선호된다 | Raw TLX C1 35, C2 37, C3 44 (p = .064). 선호 순위는 차이가 없고, 12명 중 7명이 C3를 꼴찌로 꼽았다 | **지지 안 됨** (방향은 반대) |
 | 보조: 순서 효과 | 순서상 첫째 4.76 s → 둘째 3.94 s → 셋째 3.50 s (p = .005) | 학습 효과가 크다 |
 
-한 줄 요약: **C3는 펜과 굵기를 같이 바꿀 때 툴바(C1)만큼 빠르고 Tune만 쓸 때(C2)보다 빠르다. 하지만 굵기만 바꿀 때는 이점이 없고, 모드 오류와 주관적 부하가 더 크다.**
+한 줄 요약: **C3는 펜과 굵기를 같이 바꿀 때 Tune만 쓸 때(C2)보다 빠르고, 툴바(C1)와는 유의한 차이가 없다. 하지만 굵기만 바꿀 때는 이점이 없고, 모드 오류와 주관적 부하가 더 크다.**
 
-**쓸 때 조심할 점:** "C3 ≈ C1"은 **차이를 찾지 못했다**는 뜻이지 같다는 뜻이 아니다. H1에는 동등성 검정을 계획하지 않았다. 포스터에는 "≈ toolbar"라고 썼지만, 리포트 본문에는 "did not differ significantly"로 쓴다.
+**쓸 때 조심할 점:** "C3 ≈ C1"은 **차이를 찾지 못했다**는 뜻이지 같다는 뜻이 아니다. H1에는 동등성 검정을 계획하지 않았다. 95% 구간으로 보면 C3는 C1보다 4% 빠른 데서 18% 느린 데까지 걸쳐 있다(3장). 포스터에는 "≈ toolbar"라고 썼지만, 리포트 본문에는 "did not differ significantly"로 쓰고 구간을 같이 적는다.
 
 ## 2. 참가자·장비·데이터 (리포트 4·5절용)
 
@@ -62,7 +63,9 @@
 | 앞선 본문 획 없음 (포함, 민감도 분석) | 4 | 3 | 4 |
 | **시간 분석에 쓴 단계** | **233** | **224** | **230** |
 
-25% 규칙으로 빠진 참가자는 없고, 보충 모집도 없었다.
+25% 규칙으로 빠진 참가자는 없고, 보충 모집도 없었다. 장비 문제로 뺄 블록도 없었다(`sessions.csv` notes가 12명 모두 비어 있음).
+
+이상치를 판정하는 묶음은 참가자 × 조건 × 단계 종류 × 과제 종류(글씨·밑줄·동그라미·칠하기)다. 코드는 11/26부터 이렇게 했고, 분석 계획 6장의 문장만 12/6에 코드에 맞췄다. 리포트 방법 절에도 이 규칙대로 쓴다.
 
 ### 설문 보정 1건 (팀 확인 필요)
 
@@ -82,6 +85,7 @@
 - 대응 t (Holm): C1–C2 p = .014 (g = 1.30), C2–C3 p = .029 (g = 1.03), C1–C3 p = .23 (g = 0.33)
 - 확인용 Friedman: χ²(2) = 11.17, p = .004, W = .47. Wilcoxon(Holm) 결과도 같다: C1–C2 .015, C2–C3 .042, C1–C3 .30
 - 민감도 분석(앞선 본문 획이 없는 단계를 뺌): F = 9.95, p < .001이고 결론이 같다
+- 시간 비율과 95% 구간 (보조, Holm 보정 전, `supplementary.py`): C2/C1 = 1.36 [1.12, 1.64], C3/C1 = 1.06 [0.96, 1.18], C3/C2 = 0.78 [0.65, 0.94]. C3는 C2보다 22% 빨랐다. C1과 비교하면 4% 빠른 쪽에서 18% 느린 쪽까지 구간이 걸쳐 있어 "같다"고 말할 수 없다
 
 ### H2 — 굵기만 단계 (`size_only`)
 
@@ -92,7 +96,9 @@
 - RM-ANOVA: F(2, 22) = 3.09, p = .066, η²G = .18 (GG p = .078)
 - 확인용 Friedman: χ²(2) = 6.00, p = .0498, W = .25. **모수와 비모수의 결론이 경계에서 갈린다.** 계획(1장 3번)대로 강한 결론을 내리지 않는다.
 - 사후 비교는 Holm 보정 뒤 모두 n.s.: 계획한 두 비교 C1–C2 p = .15, C1–C3 p = .11. Wilcoxon도 모두 p ≥ .13
-- C2–C3 동등성 TOST(±25%, 즉 ±ln 1.25): p = .35로 **동등성을 보이지 못했다**. n = 12라 검정력이 낮다. "다르다"는 뜻은 아니다.
+- C2–C3 동등성 TOST(시간 비율 0.80~1.25배, 즉 로그 차이 ±ln 1.25. "±25%"라고 쓰면 0.75~1.25로 읽힐 수 있어 비율로 적는다): p = .35로 **동등성을 보이지 못했다**. n = 12라 검정력이 낮다. "다르다"는 뜻은 아니다.
+- 시간 비율과 구간 (보조, `supplementary.py`): C2/C3 = 0.84, 90% 구간 [0.66, 1.07]. TOST와 같은 구간이다. 아래쪽 끝이 0.80보다 작아서 동등성 범위를 벗어난다. 구간이 C2가 더 빠른 쪽으로 치우쳐 있다(C2가 C3보다 7% 넘게 느릴 가능성은 작다). 계획한 두 쌍의 95% 구간(Holm 보정 전): C2/C1 = 1.16 [0.94, 1.43], C3/C1 = 1.37 [0.99, 1.90]
+- 민감도 분석(앞선 본문 획이 없는 단계를 뺌): 값이 위와 같다. 굵기만 단계에는 해당하는 단계가 없었다
 - 방향이 예측과 반대다(C1이 가장 빠름). 4장의 시간 나누기를 보면, C1 슬라이더의 조작 시간이 아주 짧다.
 
 ### H3 — 첫 시도 굵기 오차 (`switch_size` + `size_only`)
@@ -103,6 +109,7 @@
 | 첫 시도 성공률 | 96% | 88% | 90% |
 
 - 비열등성(마진 log2 1.10 = 0.138, 단측 대응 t): t(11) = −5.10, p < .001 → **C3는 C1보다 허용 범위 이상 나쁘지 않다**
+- 차이와 단측 95% 상한 (보조, `supplementary.py`): C3 − C1 = 0.017, 상한 0.059. 마진 0.138의 절반보다 작다. 굵기 배율로 바꾸면, C3의 첫 시도 오차가 C1보다 커 봐야 1.04배 정도다(마진은 1.10배). `stats.h3`의 출력 구간은 "C3 − 마진"으로 계산한 것이라 그대로 옮기면 안 되고, pingouin은 구간을 소수 둘째 자리로 반올림한다. 그래서 리포트 숫자는 `supplementary.py`의 값을 쓴다
 - 첫 시도 성공률 Friedman: χ²(2) = 5.52, p = .063
 
 ### H4 — 모드 오류 (펜 다운 100회당 오답 획 + 되돌린 발동)
@@ -191,9 +198,10 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 | 3 | 참가자 정보 채우기 | 재현성 (Correctness) | 나이·성별은 동의서·폼에 있는지 확인. 없으면 "수집 안 함"으로 적는다 | 4절 한 문단 | 진행자 확인 필요 |
 | 4 | 설문 보정(P04) 확인 | 데이터 처리 투명성 | 실험 진행 기록과 대조 | 한 줄 | 진행자 확인 필요 |
 | 5 | C3 학습 곡선 | 대안 설명: 연습 부족인가 기법 문제인가 (Discussibility) | 조건 안 제시문 1~5번째별 전환 시간, 조건마다 순서 위치(첫째·셋째)별 시간. **기술통계와 그림만** (two-way 안 씀) | 그림 1개 또는 문장 | 정원준 |
-| 6 | 오류 원인 쪼개기 | H4 해석: 사람 실수인가 인식기 문제인가 | 오답 획 / 되돌린 발동 / 상태 그대로인 제스처 / 인식 실패 후보(펜 `pointerdown`의 `n_touch ≥ 1`, `n_still = 0`)를 조건별로 세고, 참가자별로 몇 명이 오류를 냈는지 본다 (C2 SD가 큼) | 표 1개 | 정원준 |
-| 7 | 동등성·비열등성의 정밀도 | n = 12의 검정력 문제 (피드백 Correctness) | C2/C3 시간 비율의 90% CI(TOST와 같은 구간), C3–C1 오차 차이의 CI | 문장 | 정원준 |
-| 8 | 임계값 민감도 | "12 px / 120 ms를 왜 골랐나" (피드백 Correctness) | `replay_thresholds.py`로 정지 임계값과 손→펜 간격을 바꿔 C3 인식 결과가 얼마나 바뀌는지 | 문장 또는 각주 | 정원준 |
+| 6 | 오류 원인 쪼개기 | H4 해석: 사람 실수인가 인식기 문제인가 | (12/6 고침) 사람·인식기로 나누지 않고, 로그로 보이는 사건 종류로 나눈다. (a) 오답 획을 펜이 틀린 것과 굵기만 틀린 것으로 (b) 제스처: 되돌림 / 상태 그대로 / 펜 없는 슬롯 변경 (c) 정답 전에 손이 닿은 채 이전 상태로 그은 획. 구간은 지시부터 첫 정답 획까지이고, C1의 같은 구간을 기준선으로 쓴다 (d) 남으면: C3에서 ARMED에 들어갈 때 닿아 있던 접촉 수와 목표 슬롯 비교. 조건별 합계, 오류를 낸 인원, 참가자별 발생률의 중앙값·범위 (C2 SD가 큼). 예전 정의(펜 `pointerdown`의 `n_touch ≥ 1`, `n_still = 0`)는 C1에서도 75건이라 필기 중 닿은 손을 주로 세므로 쓰지 않는다 | 표 1개 | 정원준 (12/8~9) |
+| 7 | 동등성·비열등성의 정밀도 | n = 12의 검정력 문제 (피드백 Correctness) | **12/6 완료** (`supplementary.py`, 숫자는 3장). H1·H2 쌍별 시간 비율의 95% 구간(Holm 보정 전), C2/C3의 90% 구간(TOST와 같은 구간), C3 − C1 오차 차이의 단측 95% 상한 | 문장 | 정원준 |
+| 8 | 임계값 민감도 | "12 px / 120 ms를 왜 골랐나" (피드백 Correctness) | **하지 않기로 함 (12/6).** `replay_thresholds.py`와 측정 도구(`tools/touch-probe.html`)는 손가락이 한 번 움직이면 뗄 때까지 정지로 보지 않는다. 프로토타입은 기준점을 옮기고 시간을 다시 잰다. 실제 인식기를 다시 구현하고 검증하는 데 드는 시간에 비해 리포트에 들어갈 분량(각주 하나)이 작다. 대신 근거를 "개발 중 측정 도구로 정했고 파일럿에서 인식 문제가 보고되지 않았다"로 쓰고, 도구의 규칙이 조금 달랐다는 점과 민감도 분석을 하지 않았다는 점을 한계로 적는다 | 문장 | 정원준 |
+| 10 | 전환 시간 시작점 민감도 | 제스처가 인식되지 않아 이전 상태로 그은 획은 본문으로 처리된다. 그러면 시작점(`t_prev_ink_end`)이 그 뒤로 밀리고, 실패한 시도의 시간이 빠진다. 툴바(C1)에는 거의 없는 일이라 C2·C3에 유리한 쪽으로 기운다 | 이미 계산된 "지시 → 첫 정답 획" 시간(`time_cue_to_correct`)으로 H1·H2 비율을 다시 본다. 같은 단계, 같은 참가자를 쓰고 이상치는 다시 판정하지 않는다. 결과를 본 뒤 정한 분석이라 사후 분석이라고 밝힌다. 참고로 지시부터 시작점 사이에 손이 닿은 채 찍힌 펜 다운이 있는 단계는 C1 23개(12.8%), C2 32개(18.0%), C3 27개(15.0%)였다 | 문장 | 정원준 (12/8) |
 | 9 | 서술형 질적 분석 | 수치 결과의 이유 (Discussion 근거) | `comments.csv` 32개(가장 편했던 방식 12, 불편했던 방식 12, 실험 피드백 8). 비슷한 답을 주제로 묶고, 주제별 인원과 대표 인용을 고른다. 인용은 참가자 번호로 익명화 | 주제 표 1개 + 인용 2~3개 | 미정 |
 
 ### 피드백 항목과 분석의 연결
@@ -203,11 +211,12 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 - **Correctness — 실제 N과 역균형:** 12명이고 6순서 × 2명이 완전히 맞으며, 제시문 세트도 균형이다(2장). 그대로 쓰면 된다.
 - **Correctness — 참가자:** 본실험에 팀원은 없고, 파일럿 데이터는 쓰지 않았다(2장). 하지만 참가자가 같은 수업 수강생이라, 제안 발표를 통해 어느 방법이 우리 기법인지 알았을 수 있다(요구 특성). 폼과 진행 대본에서 Count & Tune 이름을 뺀 것만으로는 이를 막지 못한다. 결과는 오히려 C3에 불리하게 나왔다(TLX·선호·만족도 모두 C3가 가장 나쁨). 그래서 우리 기법 쪽으로 점수가 부풀려졌을 가능성은 낮다. 다만 이것은 해석이지 검증이 아니므로 한계로 함께 적는다.
 - **Correctness — 손바닥 거르기·시간 제한:** 둘 다 꺼짐(2장).
-- **Correctness — 임계값 근거:** 5장 8번.
+- **Correctness — 임계값 근거:** 5장 8번. 민감도 분석은 하지 않고, 근거와 한계를 문장으로 쓴다.
+- **Correctness — 측정의 한계:** 5장 10번. 전환 시간은 이전 상태로 쓴 마지막 획 뒤부터 잰다. 그래서 그 전에 실패한 시도는 시간과 오류 양쪽에서 빠질 수 있다.
 - **Correctness — TOST·비열등성의 해석:** H2는 "동등성을 보이지 못함, 차이도 유의하지 않음"으로 쓴다. H3는 성립(3장).
 - **Discussibility — 대안 설명:** 학습(순서 효과, 5장 5번), 인식기 구현(5장 6번), C1 슬라이더를 누르는 행동(4장), 높은 정신적 요구(3장 H5).
 - **Discussibility — 결론의 범위:** 기기 한 대, 옮겨 쓰기 과제, 짧은 세션(조건당 연습 1 + 본과제 5), 오른손잡이·한국어 사용자만, 기법 구상을 들었을 수 있는 HCI 수강생 표본.
-- **Novelty:** 기여는 "이산 선택(손가락 수)과 연속 조절(펜 드래그)을 한 제스처로 묶은 것"이다. 그 효과를 직접 보여 주는 비교가 **C2 vs C3(H1)**이다. 같은 Tune에 Count를 더하니 1.2초 빨라졌다.
+- **Novelty:** 기여는 "이산 선택(손가락 수)과 연속 조절(펜 드래그)을 한 제스처로 묶은 것"이다. 그 효과를 직접 보여 주는 비교가 **C2 vs C3(H1)**이다. Tune은 그대로 두고 툴바로 펜을 고르던 것을 Count로 바꾸니 1.2초(22%) 빨라졌다. "Count를 더했다"고 쓰면 독립된 구성요소의 효과처럼 읽히므로 "바꿨다"로 쓴다.
 
 ## 6. 리포트에 바로 쓸 영어 문장 (초안)
 
@@ -215,17 +224,17 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 
 > All 12 participants completed all three conditions; the six condition orders were each used twice, and passage sets were balanced across conditions. Times are geometric means of per-participant cell means (log scale). No participant met the 25% exclusion criterion; 7, 13, and 10 steps were removed as outliers (median ± 3 MAD) in C1, C2, and C3.
 
-> **H1.** For steps that required changing both pen and size, switching time differed across conditions, F(2, 22) = 9.31, p = .001, η²G = .30 (Friedman χ²(2) = 11.17, p = .004). C2 (5.65 s) was slower than both C1 (4.16 s; p_Holm = .014, g = 1.30) and C3 (4.42 s; p_Holm = .029, g = 1.03), whereas C1 and C3 did not differ significantly (p_Holm = .23). H1 was therefore partially supported: adding Count to Tune made combined switches faster, but not faster than the toolbar.
+> **H1.** For steps that required changing both pen and size, switching time differed across conditions, F(2, 22) = 9.31, p = .001, η²G = .30 (Friedman χ²(2) = 11.17, p = .004). C2 (5.65 s) was slower than both C1 (4.16 s; p_Holm = .014, g = 1.30) and C3 (4.42 s; p_Holm = .029, g = 1.03), whereas C1 and C3 did not differ significantly (p_Holm = .23). Expressed as time ratios (95% CIs, uncorrected), C3 took 0.78 [0.65, 0.94] times as long as C2 and 1.06 [0.96, 1.18] times as long as C1. H1 was therefore partially supported: C3 was faster than C2 for combined pen-and-size switches, whereas the C3–C1 contrast was inconclusive.
 
-> **H2.** For size-only steps, the effect of condition was not significant, F(2, 22) = 3.09, p = .066, η²G = .18, although the Friedman test was borderline (χ²(2) = 6.00, p = .0498); no pairwise comparison survived Holm correction. Means were in the opposite order to our prediction (C1 3.07 s, C2 3.56 s, C3 4.22 s), and C2–C3 equivalence within ±25% could not be shown (TOST p = .35). H2 was not supported.
+> **H2.** For size-only steps, the effect of condition was not significant, F(2, 22) = 3.09, p = .066, η²G = .18, although the Friedman test was borderline (χ²(2) = 6.00, p = .0498); neither planned comparison with C1 survived Holm correction (C1–C2 p_Holm = .15, C1–C3 p_Holm = .11). Means were in the opposite order to our prediction (C1 3.07 s, C2 3.56 s, C3 4.22 s), and equivalence of C2 and C3 within a time ratio of 0.80–1.25 could not be shown (TOST p = .35; C2/C3 = 0.84, 90% CI [0.66, 1.07]). H2 was not supported.
 
-> **H3.** First-attempt size error in C3 (mean |log2 ratio| = 0.051) was non-inferior to C1 (0.034) at a margin of log2(1.10), t(11) = −5.10, one-sided p < .001. First-attempt success was 96%, 88%, and 90% for C1, C2, and C3.
+> **H3.** The mean absolute log2 size error of the first stroke after a switch met the prespecified non-inferiority criterion: C3 (0.051) versus C1 (0.034), difference 0.017 with a one-sided 95% upper bound of 0.059, below the margin of log2(1.10) = 0.138 (t(11) = −5.10, one-sided p < .001). First-attempt success was 96%, 88%, and 90% for C1, C2, and C3.
 
-> **H4.** Mode errors per 100 pen-downs differed across conditions (Friedman χ²(2) = 6.05, p = .049, W = .25). As expected, C3 (0.78) produced more errors than C1 (0.13; Wilcoxon p_Holm = .018); C2 (1.56) did not differ reliably from either.
+> **H4.** Mode errors (strokes in a wrong pen state plus reverted gestures, per 100 pen-downs) differed across conditions (Friedman χ²(2) = 6.05, p = .049, W = .25). As expected, C3 had a higher observed mode-error rate (0.78) than C1 (0.13; Wilcoxon p_Holm = .018); C2 (1.56) did not differ reliably from either.
 
-> **H5.** Raw NASA-TLX scores were 35.4, 37.1, and 44.4 for C1, C2, and C3 (Friedman χ²(2) = 5.49, p = .064), with the largest difference in mental demand (20.8, 24.2, 49.2). Preference ranks did not differ (χ²(2) = 2.17, p = .34); seven of 12 participants ranked C3 last. H5 was not supported.
+> **H5.** Raw NASA-TLX scores were 35.4, 37.1, and 44.4 for C1, C2, and C3 (Friedman χ²(2) = 5.49, p = .064), with the largest descriptive difference in mental demand (20.8, 24.2, 49.2). The preference-rank comparison was inconclusive (χ²(2) = 2.17, p = .34); seven of 12 participants ranked C3 last and three ranked it first. H5 was not supported.
 
-> **Order.** Switching time decreased with condition position regardless of technique (4.76, 3.94, 3.50 s; F(2, 22) = 6.87, p = .005), indicating substantial learning within the session.
+> **Order.** Pooled across conditions, geometric mean switching time decreased from 4.76 s for the first condition to 3.94 s and 3.50 s for the second and third (F(2, 22) = 6.87, p = .005), consistent with within-session practice or transfer.
 
 ## 7. 자료 위치
 

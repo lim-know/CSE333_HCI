@@ -55,6 +55,7 @@ cd analysis
 ..\.venv\Scripts\python analyze.py ..\data\raw                     # 결과 표는 analysis\output\
 ..\.venv\Scripts\python figures.py ..\data\raw                     # 포스터 그림 4개 → analysis\output\figures\ (PNG·SVG·CSV)
 ..\.venv\Scripts\python poster_figs.py ..\data\raw                 # 12/3 제출 포스터(Notebook B안)의 손글씨 메모 그래프 → analysis\output\poster_figs\
+..\.venv\Scripts\python supplementary.py ..\data\raw               # 최종 리포트용 보조 분석 → analysis\output\보조_*.csv
 ```
 
 | 파일 | 용도 |
@@ -67,7 +68,8 @@ cd analysis
 | `analyze.py` | 점검 → 단계 표 → 제외 규칙 → H1~H5 → 표를 `analysis/output/`에 저장 |
 | `figures.py` | 포스터·보고서 그림 4개 (분석 계획 8장). 검정과 같은 값으로 그리고, 조건 평균 ± 반복측정 95% CI. `analysis/output/figures/`에 PNG·SVG·CSV |
 | `poster_figs.py` | 제출한 포스터 Results 칸의 그래프 4개. figures.py와 같은 값에 빨간 펜 메모를 더한 225×100 pt 그림. `analysis/output/poster_figs/`에 SVG·PNG |
-| `replay_thresholds.py` | 정지 임계값과 손→펜 간격을 바꿔 재계산 (`--still 12 120 --window 500 1000`) |
+| `supplementary.py` | 최종 리포트용 보조 분석 (탐색적, 새 p값 없음). 지금은 조건 차이의 신뢰구간(#7)만 있다. `analysis/output/보조_정밀도_구간.csv` |
+| `replay_thresholds.py` | 정지 임계값과 손→펜 간격을 바꿔 재계산 (`--still 12 120 --window 500 1000`). 손가락이 움직였을 때 처리하는 규칙이 프로토타입과 달라서(프로토타입은 기준점을 옮기고 시간을 다시 잼) 최종 리포트에는 쓰지 않는다 (12/6) |
 | `make_sample_data.py` | 테스트용 가짜 데이터 생성 |
 
 테스트는 `analysis` 폴더에서 `..\.venv\Scripts\python -m unittest discover -s tests`로 실행합니다.
