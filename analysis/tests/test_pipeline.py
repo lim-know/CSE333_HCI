@@ -18,6 +18,7 @@ import collect  # noqa: E402
 import figures  # noqa: E402
 import form_to_questionnaire as form  # noqa: E402
 import make_sample_data  # noqa: E402
+import poster_figs  # noqa: E402
 import stats  # noqa: E402
 from build_steps import build_steps  # noqa: E402
 from logdata import (  # noqa: E402
@@ -588,6 +589,17 @@ class FigureTest(unittest.TestCase):
             names = {p.name for p in Path(tmp).iterdir()}
         for stem in ["fig1_h1_switch_time", "fig2_h2_size_time", "fig3_errors", "fig4_workload"]:
             self.assertTrue({f"{stem}.png", f"{stem}.svg", f"{stem}.csv"} <= names, stem)
+
+    def test_poster_figures_from_sample_and_settings_restored(self):
+        before = (figures.FIG_MM, figures.FONT_PT, dict(figures.TICKS))
+        with tempfile.TemporaryDirectory() as tmp, warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            self.assertEqual(poster_figs.main(str(SAMPLE), tmp), 0)
+            names = {p.name for p in Path(tmp).iterdir()}
+        for i in range(1, 5):
+            self.assertTrue({f"poster_fig{i}.svg", f"poster_fig{i}.png"} <= names, i)
+        # 포스터용 크기·글자 설정이 figures.py 에 남지 않아야 한다
+        self.assertEqual((figures.FIG_MM, figures.FONT_PT, figures.TICKS), before)
 
 
 class SampleTest(unittest.TestCase):

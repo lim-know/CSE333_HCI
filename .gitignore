@@ -7,6 +7,7 @@ events_*.csv
 sessions.csv
 participants.csv
 questionnaire.csv
+comments.csv
 steps.csv
 !data/sample/events/events_*.csv
 !data/sample/sessions.csv

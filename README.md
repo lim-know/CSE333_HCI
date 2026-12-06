@@ -33,7 +33,8 @@
 **어느 버전으로 진행했는지 모르면 그 로그는 분석에 쓰기 어렵습니다.**
 
 ### 분석
-분석 방법은 [분석 계획](docs/analysis-plan.md)(PR #12, 검토 중), 로그 형식은 [docs/log-schema.md](docs/log-schema.md)를 봅니다.
+분석 방법은 [분석 계획](docs/analysis-plan.md), 로그 형식은 [docs/log-schema.md](docs/log-schema.md)를 봅니다.
+**본실험 12명 결과와 최종 리포트용 분석 정리는 [docs/analysis-results.md](docs/analysis-results.md)에 있습니다.**
 분석 코드는 로그 형식 v1.2(제시문형 과제) 기준입니다 (11/26).
 
 Python 3.12 기준이며, 패키지 버전은 `analysis/requirements.txt`에 고정되어 있습니다. 저장소 루트에서 실행합니다.
@@ -53,6 +54,7 @@ cd analysis
 ..\.venv\Scripts\python form_to_questionnaire.py <폼 응답.csv>    # 설문(구글 폼) → data\raw\questionnaire.csv, comments.csv
 ..\.venv\Scripts\python analyze.py ..\data\raw                     # 결과 표는 analysis\output\
 ..\.venv\Scripts\python figures.py ..\data\raw                     # 포스터 그림 4개 → analysis\output\figures\ (PNG·SVG·CSV)
+..\.venv\Scripts\python poster_figs.py ..\data\raw                 # 12/3 제출 포스터(Notebook B안)의 손글씨 메모 그래프 → analysis\output\poster_figs\
 ```
 
 | 파일 | 용도 |
@@ -64,6 +66,7 @@ cd analysis
 | `stats.py` | 가설 검정 H1~H5 (분석 계획 5·6장) |
 | `analyze.py` | 점검 → 단계 표 → 제외 규칙 → H1~H5 → 표를 `analysis/output/`에 저장 |
 | `figures.py` | 포스터·보고서 그림 4개 (분석 계획 8장). 검정과 같은 값으로 그리고, 조건 평균 ± 반복측정 95% CI. `analysis/output/figures/`에 PNG·SVG·CSV |
+| `poster_figs.py` | 제출한 포스터 Results 칸의 그래프 4개. figures.py와 같은 값에 빨간 펜 메모를 더한 225×100 pt 그림. `analysis/output/poster_figs/`에 SVG·PNG |
 | `replay_thresholds.py` | 정지 임계값과 손→펜 간격을 바꿔 재계산 (`--still 12 120 --window 500 1000`) |
 | `make_sample_data.py` | 테스트용 가짜 데이터 생성 |
 
