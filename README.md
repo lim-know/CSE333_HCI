@@ -33,7 +33,8 @@
 **어느 버전으로 진행했는지 모르면 그 로그는 분석에 쓰기 어렵습니다.**
 
 ### 분석
-분석 방법은 [분석 계획](docs/analysis-plan.md)(PR #12, 검토 중), 로그 형식은 [docs/log-schema.md](docs/log-schema.md)를 봅니다.
+분석 방법은 [분석 계획](docs/analysis-plan.md), 로그 형식은 [docs/log-schema.md](docs/log-schema.md)를 봅니다.
+**본실험 12명 결과와 최종 리포트용 분석 정리는 [docs/analysis-results.md](docs/analysis-results.md)에 있습니다.**
 분석 코드는 로그 형식 v1.2(제시문형 과제) 기준입니다 (11/26).
 
 Python 3.12 기준이며, 패키지 버전은 `analysis/requirements.txt`에 고정되어 있습니다. 저장소 루트에서 실행합니다.
