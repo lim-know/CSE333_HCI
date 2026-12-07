@@ -10,6 +10,7 @@
 - #7 정밀도: 조건 차이의 신뢰구간 (contrast_intervals)
 - #6 (a)(b) 오류 쪼개기: 오답 획을 펜·굵기로, 제스처를 결과별로 나누고 참가자별 분포를 본다 (error_breakdown)
 - #10 시작점 민감도: 전환 시간을 "지시가 뜬 때"부터 다시 잰다 (start_point_sensitivity)
+- #5 학습: 조건 안 제시문 순번·세션 안 조건 위치별 전환 시간 표와 그림 (learning_table, fig_learning)
 """
 from __future__ import annotations
 
@@ -21,6 +22,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats as sps
 
+import figures   # 그림 색·글꼴·크기 규칙을 리포트 그림(fig1~4)과 맞추려고 가져온다
+import matplotlib.pyplot as plt   # figures 를 먼저 가져와야 창 없는 백엔드(Agg)가 정해진다
 import stats
 from build_steps import build_steps
 from logdata import load_dataset
@@ -322,6 +325,182 @@ def start_point_sensitivity(prepared: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=INTERVAL_COLUMNS)
 
 
+# ---------- #5 학습: 연습 부족인가 기법 문제인가 ----------
+#
+# 왜 하는가: C3 가 느리고 부하가 큰 것이 "아직 덜 익숙해서"인지 보려는 것이다. 순서 효과(3장 보조)가 커서
+# 새 기법인 C3 가 연습 부족의 손해를 더 봤을 수 있다는 대안 설명이 있다. 검정은 하지 않고 표와 그림만 낸다.
+# (two-way 를 쓰지 않는다는 방침, 분석 계획 1장)
+#
+# 두 가지로 본다. H1(펜+굵기)·H2(굵기만) 단계를 따로 본다.
+# 1) 조건 안 제시문 순번(1~5): 한 조건 안에서 본과제 제시문을 하나씩 할수록 빨라지나.
+#    - 같은 사람의 값이라 그림에서 참가자마다 선으로 잇는다.
+#    - 순번은 제외 규칙을 적용하기 "전"에, 실제로 한 본과제 블록의 순서로 정한다. 그래서 어떤 제시문의 단계가
+#      모두 이상치로 빠져도 그 칸은 비어 있을 뿐, 뒤 제시문이 앞으로 당겨지지 않는다.
+#    - 주의: 세 제시문 세트(A·B·C)는 같은 순번에 같은 구성의 단계가 있다. 그래서 펜+굵기 단계는 2~4번째 제시문에만,
+#      굵기만 단계는 1·2·4·5번째에만 있다. 순번 사이의 변화에는 연습과 함께 "그 제시문에 어떤 과제가 있었나"가
+#      섞인다. 반면 같은 순번에서 조건끼리 비교하는 것은 공정하다 (세트가 조건에 고르게 배정됨).
+#      그래서 순번마다 C2/C1·C3/C1 비율(같은 사람끼리)도 같이 낸다. C3 가 연습으로 따라잡는다면 이 비율이 줄어야 한다.
+# 2) 세션 안 조건 위치(첫째·둘째·셋째): 그 조건을 몇 번째로 했나. 위치마다 4명이고, 위치가 다르면 다른 사람이다.
+#    그래서 그림에서 잇지 않는다. 셋째로 한 사람은 앞 조건에서 익힌 것(예: C2 의 Tune)을 가져왔을 수 있다.
+
+LEARNING_STEPS = [("H1", "switch_size"), ("H2", "size_only")]
+LEARNING_COLUMNS = ["hypothesis", "view", "level", "condition", "n", "geo_mean_s", "ratio_to_C1", "ratio_n"]
+
+
+def with_prompt_index(prepared: pd.DataFrame) -> pd.DataFrame:
+    """조건 안에서 몇 번째 본과제 제시문인지(prompt_index, 1~5)를 붙인다.
+
+    prepared 는 제외 규칙을 표시만 했지 행을 지우지 않은 본과제 단계 표다. 그래서 여기서 매기는 순번은
+    "실제로 한 본과제 블록"의 순서이고, 이상치나 timeout 으로 빠진 단계가 있어도 바뀌지 않는다.
+    """
+    out = prepared.copy()
+    out["block_no"] = pd.to_numeric(out["block"])
+    blocks = out[["participant", "condition", "block_no"]].drop_duplicates()
+    blocks["prompt_index"] = (blocks.groupby(["participant", "condition"])["block_no"]
+                              .rank(method="dense").astype(int))
+    return out.merge(blocks, on=["participant", "condition", "block_no"], how="left")
+
+
+def learning_cells(prepared: pd.DataFrame, step_type: str, by: str) -> pd.DataFrame:
+    """참가자 × 조건 × (제시문 순번 또는 조건 위치)마다 로그 전환 시간 평균.
+
+    단계 고르는 규칙은 가설 검정(stats.cell_means)과 같다: 본문 복귀 단계를 빼고, 시간 분석에 쓴 단계만.
+    참가자도 검정과 같다 (세 조건 모두 값이 있는 사람).
+    """
+    data = with_prompt_index(prepared)
+    _, dropped = stats.complete_cases(stats.cell_means(prepared, step_type), "log_t")
+    use = data[(data["task_type"] != "return") & (data["step_type"] == step_type) & data["used_for_time"]
+               & ~data["participant"].isin(dropped)]
+    cells = use.groupby(["participant", "condition", by], as_index=False)["log_t"].mean()
+    cells[by] = cells[by].astype(int)
+    return cells
+
+
+def learning_table(prepared: pd.DataFrame) -> pd.DataFrame:
+    """#5 결과 표. 칸마다 사람 수(n)와 기하평균(초).
+
+    제시문 순번 줄에는 C1 대비 비율도 적는다: 그 순번에 두 조건 값이 다 있는 사람끼리 로그 차이를 평균해
+    되돌린 값이다 (ratio_n 이 그 사람 수). 조건 위치 줄은 위치마다 다른 사람이라 같은 사람끼리 비교할 수 없어 비운다.
+    """
+    rows = []
+    for hypothesis, step_type in LEARNING_STEPS:
+        for view, by in (("제시문 순번", "prompt_index"), ("조건 위치", "order_index")):
+            cells = learning_cells(prepared, step_type, by)
+            wide = cells.pivot_table(index="participant", columns=["condition", by], values="log_t")
+            for level in sorted(cells[by].unique()):
+                for condition in stats.CONDITION_ORDER:
+                    if (condition, level) not in wide.columns:
+                        continue
+                    values = wide[(condition, level)].dropna()
+                    row = {"hypothesis": hypothesis, "view": view, "level": int(level), "condition": condition,
+                           "n": len(values), "geo_mean_s": float(np.exp(values.mean()) / 1000),
+                           "ratio_to_C1": np.nan, "ratio_n": np.nan}
+                    if view == "제시문 순번" and condition != "C1" and ("C1", level) in wide.columns:
+                        d = (wide[(condition, level)] - wide[("C1", level)]).dropna()
+                        if len(d):
+                            row.update(ratio_to_C1=float(np.exp(d.mean())), ratio_n=len(d))
+                    rows.append(row)
+    return pd.DataFrame(rows, columns=LEARNING_COLUMNS)
+
+
+# 그림 (리포트용, fig1~4 와 같은 색·글꼴). 두 단 너비에 맞춘 크기다. 6쪽에 안 들어가면 문장으로만 쓴다.
+LEARNING_FIG_MM = (180, 100)
+SECOND_TICKS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32]    # 로그 축 눈금 (초)
+POSITION_DODGE = {"C1": -0.22, "C2": 0.0, "C3": 0.22}     # 위치 칸 안에서 조건끼리 겹치지 않게 옆으로
+
+
+def _log_seconds_axis(ax, low: float, high: float) -> None:
+    """y 축: 로그 눈금, 글자는 초. 기하평균을 쓰므로 배율(예: 2배)이 어디서나 같은 길이로 보인다."""
+    ax.set_yscale("log")
+    ticks = [t for t in SECOND_TICKS if low <= t <= high]
+    ax.set_yticks(ticks, [f"{t:g}" for t in ticks])
+    ax.yaxis.set_minor_locator(plt.NullLocator())
+    ax.set_ylim(low, high)
+    ax.yaxis.grid(True, color=figures.GRID, lw=0.6)
+    ax.set_axisbelow(True)
+
+
+def _prompt_panel(ax, cells: pd.DataFrame, condition: str) -> None:
+    """한 조건의 제시문 순번 1~5. 회색 = 참가자(같은 사람끼리 이음), 색 = 기하평균.
+
+    값이 없는 순번은 비워 두고 선도 끊는다 (NaN 에서 선이 끊긴다). 그 제시문에 해당 단계가 없거나,
+    그 사람의 단계가 모두 빠진 경우다.
+    """
+    levels = np.arange(1, 6)
+    own = cells[cells["condition"] == condition]
+    wide = own.pivot(index="participant", columns="prompt_index", values="log_t").reindex(columns=levels)
+    for _, row in wide.iterrows():
+        ax.plot(levels, np.exp(row.to_numpy()) / 1000, color=figures.PERSON, lw=0.5, marker="o", ms=1.8,
+                mew=0, zorder=1)
+    mean = np.exp(wide.mean()) / 1000          # 칸마다 있는 사람만으로 기하평균
+    ax.plot(levels, mean.to_numpy(), color=figures.COLORS[condition], lw=1.6, marker="o", ms=4.5,
+            mec="white", mew=1.0, zorder=3)
+    ax.set_xticks(levels)
+    ax.set_xlim(0.6, 5.4)
+
+
+def _position_panel(ax, cells: pd.DataFrame) -> None:
+    """조건 위치 1~3. 위치마다 조건별로 회색 점 4개(참가자)와 색 점(기하평균). 다른 사람이라 잇지 않는다."""
+    for condition in stats.CONDITION_ORDER:
+        own = cells[cells["condition"] == condition]
+        x = own["order_index"] + POSITION_DODGE[condition]
+        ax.plot(x, np.exp(own["log_t"]) / 1000, ls="none", color=figures.PERSON, marker="o", ms=1.8, mew=0,
+                zorder=1)
+        mean = own.groupby("order_index")["log_t"].mean()
+        ax.plot(mean.index + POSITION_DODGE[condition], np.exp(mean.to_numpy()) / 1000, ls="none",
+                color=figures.COLORS[condition], marker="o", ms=4.5, mec="white", mew=1.0, zorder=3,
+                label=condition)
+    ax.set_xticks([1, 2, 3], ["1st", "2nd", "3rd"])
+    ax.set_xlim(0.5, 3.5)
+
+
+def fig_learning(prepared: pd.DataFrame, out: Path, name: str = "fig5_learning") -> list[Path]:
+    """#5 그림. 위 줄 H1(펜+굵기), 아래 줄 H2(굵기만). 왼쪽 세 칸은 조건 안 제시문 순번, 오른쪽 칸은 조건 위치.
+
+    값 표(CSV)는 learning_table 과 같은 내용이다. 참가자별 값이 들어간 그림이라 커밋하지 않는다(output/).
+    """
+    figures._setup_style()
+    width, height = (v / 25.4 for v in LEARNING_FIG_MM)
+    fig, axes = plt.subplots(2, 4, figsize=(width, height), constrained_layout=True,
+                             gridspec_kw={"width_ratios": [1, 1, 1, 1.15]})
+    row_labels = {"H1": "Pen + size steps (H1)\nswitching time (s)", "H2": "Size-only steps (H2)\nswitching time (s)"}
+    for r, (hypothesis, step_type) in enumerate(LEARNING_STEPS):
+        prompt_cells = learning_cells(prepared, step_type, "prompt_index")
+        position_cells = learning_cells(prepared, step_type, "order_index")
+        values = np.exp(pd.concat([prompt_cells["log_t"], position_cells["log_t"]])) / 1000
+        # 한 줄 안의 네 칸은 같은 y 범위 (칸끼리 높이를 비교할 수 있게)
+        low, high = 0.85 * float(values.min()), 1.15 * float(values.max())
+        for c, condition in enumerate(stats.CONDITION_ORDER):
+            ax = axes[r, c]
+            _prompt_panel(ax, prompt_cells, condition)
+            _log_seconds_axis(ax, low, high)
+            if r == 0:   # 조건 이름은 위 줄에만 (아래 줄은 같은 열이라 반복하지 않는다)
+                ax.set_title(figures.TICKS[condition].replace("\n", " "), fontsize=figures.FONT_PT,
+                             color=figures.INK, pad=3)
+            if c == 0:
+                ax.set_ylabel(row_labels[hypothesis])
+            else:
+                ax.tick_params(labelleft=False)
+            if r == 1:
+                ax.set_xlabel("Main prompt within condition")
+        ax = axes[r, 3]
+        _position_panel(ax, position_cells)
+        _log_seconds_axis(ax, low, high)
+        ax.tick_params(labelleft=False)
+        if r == 0:
+            ax.set_title("Condition order in session", fontsize=figures.FONT_PT, color=figures.INK, pad=3)
+            ax.legend(ncols=3, loc="upper center", frameon=False, fontsize=figures.FONT_PT - 1, handletextpad=0.2,
+                      columnspacing=0.8, borderaxespad=0.2)
+        else:
+            ax.set_xlabel("Position (4 participants each)")
+    # suptitle 은 constrained_layout 이 자리를 잡아 줘서 잘리지 않는다 (fig.text 는 잘릴 수 있다)
+    fig.suptitle("Gray = participants (lines join the same person); colored = geometric mean. "
+                 "Blank = no such steps in that prompt.", x=0.01, ha="left", color=figures.INK_2,
+                 fontsize=figures.FONT_PT - 1)
+    return figures._save(fig, learning_table(prepared).set_index(["hypothesis", "view", "level", "condition"]),
+                         out, name)
+
+
 # ---------- 실행 ----------
 
 def main(root: str, out_dir: str | None = None) -> int:
@@ -335,6 +514,7 @@ def main(root: str, out_dir: str | None = None) -> int:
         "보조_오류_분해.csv": ("#6 (a)(b) 오류 쪼개기: 종류 × 조건, 참가자별 분포", error_breakdown(prepared)),
         "보조_오류_단계종류별.csv": ("#6 (a)(b) 보조: 단계 종류별 합계", errors_by_step_type(prepared)),
         "보조_시작점_민감도.csv": ("#10 시작점 민감도 (사후 분석)", start_point_sensitivity(prepared)),
+        "보조_학습.csv": ("#5 학습: 제시문 순번·조건 위치별 기하평균", learning_table(prepared)),
     }
     with pd.option_context("display.width", 200, "display.max_columns", None, "display.max_colwidth", 60):
         for name, (title, table) in tables.items():
@@ -342,6 +522,10 @@ def main(root: str, out_dir: str | None = None) -> int:
             print(table.round(4).to_string(index=False))
             table.to_csv(out / name, index=False)
     print(f"\n표 저장: {out}")
+    fig_dir = out / "figures"   # figures.py 의 fig1~4 와 같은 폴더
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    made = fig_learning(prepared, fig_dir)
+    print(f"그림 저장: {made[0]}")
     return 0
 
 

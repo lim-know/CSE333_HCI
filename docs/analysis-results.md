@@ -5,8 +5,8 @@
 **진행 상태**
 - 끝남: 분석 계획에 정한 검정(H1~H5)과 계획에 있던 보조 분석(순서 효과, 민감도, 시간 나누기). 12/2에 돌렸고, 포스터 숫자가 이것이다.
 - 12/6 추가: 5장 7번(조건 차이의 신뢰구간)을 끝냈다. 코드는 `analysis/supplementary.py`이고, 숫자는 3장 H1~H3에 넣었다.
-- 12/7 추가: 5장 6번 (a)(b)(오류 쪼개기)와 10번(시작점 민감도)을 끝냈다. 같은 파일에 넣었고, 숫자는 3장 H1·H2·H4에 넣었다.
-- 아직 안 함: 5장의 나머지 추가 분석(학습 곡선, 오류 원인 (c)(d), 서술형). 임계값 민감도(8번)는 하지 않기로 했다(5장). 리포트용 Results 문장(6장은 초안)과 그림 배치도 아직이다.
+- 12/7 추가: 5장 6번 (a)(b)(오류 쪼개기), 10번(시작점 민감도), 5번(학습)을 끝냈다. 같은 파일에 넣었고, 숫자는 3장 H1·H2·H4와 "보조 — 학습"에 넣었다.
+- 아직 안 함: 5장의 나머지 추가 분석(오류 원인 (c)(d), 서술형). 임계값 민감도(8번)는 하지 않기로 했다(5장). 리포트용 Results 문장(6장은 초안)과 그림 배치도 아직이다.
 
 - **방법과 그 이유**는 [분석 계획](analysis-plan.md)에 있다. 이 문서는 **결과, 리포트에 쓸 문장, 앞으로 할 분석, 자료 위치**를 모은 것이다.
 - 최종 리포트 마감은 12/18(금)이다. 팀 논문은 참고문헌을 빼고 6쪽이며, 개인 보고서는 뒤에 붙인다.
@@ -194,6 +194,40 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 
 역균형 덕분에 조건 비교에서는 상쇄된다. 하지만 학습 효과가 크다는 뜻이다. **새 기법(C3)이 연습 부족의 손해를 더 봤을 수 있다**는 대안 설명으로 Discussion에 쓴다.
 
+### 보조 — 학습: 연습 부족인가 (12/7, `supplementary.py`, 5장 5번)
+
+기술통계와 그림만 냈다(검정 없음). 단계와 참가자는 H1·H2 검정과 같다. 그림은 `analysis/output/figures/fig5_learning.png`(참가자별 값이 있어 커밋하지 않음)이고, 값은 `보조_학습.csv`에 있다.
+
+**조건 안 제시문 순번 (같은 사람끼리 비교)**
+
+세 제시문 세트는 같은 순번에 같은 구성의 단계가 있다. 그래서 펜+굵기 단계는 2~4번째 제시문에만 있고, 굵기만 단계는 1·2·4·5번째에만 있다. 순번에 따른 변화에는 연습과 "그 제시문에 어떤 과제가 있었나"가 섞인다. 같은 순번에서 조건끼리 비교하는 것은 공정하다(세트가 조건에 고르게 배정됨). 그래서 C1 대비 비율을 본다.
+
+| | 순번 | C2/C1 | C3/C1 |
+|---|---|---|---|
+| H1 펜+굵기 | 2 · 3 · 4번째 | 1.31 · 1.47 · 1.34 | 1.03 · 1.07 · 1.12 |
+| H2 굵기만 | 1 · 2 · 4 · 5번째 | 1.12 · 1.00 · 1.28 · 1.15 | 1.21 · 1.39 · 1.79 · 1.35 |
+
+- **제시문을 거듭해도 C3가 C1을 따라잡는 모습은 없다.** C3/C1 비율이 줄지 않았다. 같은 사람의 비율을 평균한 값이다.
+- H2 2번째 제시문은 굵기만 단계가 동그라미 과제 하나뿐이다. 모두 완료됐지만 이상치로 빠진 것이 많다(C1 3, C2 6, C3 2명). 그래서 비율을 낸 사람이 C2 4명, C3 8명뿐이다.
+- 세 조건 모두 4번째 제시문(H1)에서 가장 빨랐다. 연습과 제시문 구성이 섞인 결과라 따로 해석하지 않는다.
+
+**세션 안 조건 위치 (위치마다 4명, 다른 사람)**
+
+| 기하평균 (s) | 첫째 | 둘째 | 셋째 |
+|---|---|---|---|
+| H1 C1 | 4.28 | 4.76 | 3.54 |
+| H1 C2 | 6.75 | 5.20 | 5.13 |
+| H1 C3 | 4.99 | 4.08 | 4.26 |
+| H2 C1 | 3.36 | 3.61 | 2.40 |
+| H2 C2 | 4.31 | 3.11 | 3.37 |
+| H2 C3 | 6.04 | 3.72 | 3.34 |
+
+- 대체로 나중에 한 조건이 빨랐다.
+- 가장 크게 달라진 칸은 **굵기만 단계의 C3**다. 첫째로 했을 때 6.04 s였고 셋째로 했을 때 3.34 s였다. C3를 셋째로 한 사람은 앞에서 C2를 해 봤다. 그래서 C2에서 익힌 Tune을 가져왔을 수 있다(전이).
+- 그래도 셋째 위치에서는 C1(2.40 s)이 가장 빨랐다. 4명씩이고 사람이 달라서 이 표로 결론을 내리지는 않는다.
+
+**리포트에 쓸 해석:** 짧은 세션 안에서 C3가 C1을 따라잡는다는 증거는 없다. 조건 순서에 따른 이득은 C3(특히 굵기만)에서 컸을 수 있지만, 칸마다 4명이라 확인할 수 없다. 그래서 "연습 부족" 설명은 배제할 수도 확인할 수도 없다. 더 긴 연습이 필요하다는 한계와 향후 과제로 쓴다.
+
 ## 4. 시간 나누기 (보조, 단계 중앙값 ms)
 
 전환 시간 = 반응(마지막 본문 획 끝 → 첫 조작) + 조작(첫 → 마지막 조작) + 획 시작(마지막 조작 → 정답 획). 단계 단위의 중앙값이라 검정은 하지 않는다.
@@ -221,7 +255,7 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 | 2 | 리포트용 그림 | 포스터 그림은 손글씨 메모가 있어 논문에 맞지 않는다 | `figures.py` (90 × 55 mm, 7 pt, 반복측정 95% CI) | fig1~4. 6쪽에 다 들어가지 않으면 fig1·fig3을 우선 | 정원준 |
 | 3 | 참가자 정보 채우기 | 재현성 (Correctness) | 나이·성별은 동의서·폼에 있는지 확인. 없으면 "수집 안 함"으로 적는다 | 4절 한 문단 | 진행자 확인 필요 |
 | 4 | 설문 보정(P04) 확인 | 데이터 처리 투명성 | 실험 진행 기록과 대조 | 한 줄 | 진행자 확인 필요 |
-| 5 | C3 학습 곡선 | 대안 설명: 연습 부족인가 기법 문제인가 (Discussibility) | 조건 안 제시문 1~5번째별 전환 시간, 조건마다 순서 위치(첫째·셋째)별 시간. **기술통계와 그림만** (two-way 안 씀) | 그림 1개 또는 문장 | 정원준 |
+| 5 | C3 학습 곡선 | 대안 설명: 연습 부족인가 기법 문제인가 (Discussibility) | **12/7 완료** (`supplementary.py`, 숫자는 3장 "보조 — 학습", 그림 `fig5_learning`). 조건 안 제시문 1~5번째별 전환 시간, 조건마다 순서 위치(첫째·셋째)별 시간. **기술통계와 그림만** (two-way 안 씀) | 그림 1개 또는 문장 | 정원준 |
 | 6 | 오류 원인 쪼개기 | H4 해석: 사람 실수인가 인식기 문제인가 | **(a)(b)는 12/7 완료** (`supplementary.py`, 숫자는 3장 H4). (c)(d)는 남음. (12/6 고침) 사람·인식기로 나누지 않고, 로그로 보이는 사건 종류로 나눈다. (a) 오답 획을 펜이 틀린 것과 굵기만 틀린 것으로 (b) 제스처: 되돌림 / 상태 그대로 / 펜 없는 슬롯 변경 (c) 정답 전에 손이 닿은 채 이전 상태로 그은 획. 구간은 지시부터 첫 정답 획까지이고, C1의 같은 구간을 기준선으로 쓴다 (d) 남으면: C3에서 ARMED에 들어갈 때 닿아 있던 접촉 수와 목표 슬롯 비교. 조건별 합계, 오류를 낸 인원, 참가자별 발생률의 중앙값·범위 (C2 SD가 큼). 예전 정의(펜 `pointerdown`의 `n_touch ≥ 1`, `n_still = 0`)는 C1에서도 75건이라 필기 중 닿은 손을 주로 세므로 쓰지 않는다 | 표 1개 | 정원준 ((c) 12/9) |
 | 7 | 동등성·비열등성의 정밀도 | n = 12의 검정력 문제 (피드백 Correctness) | **12/6 완료** (`supplementary.py`, 숫자는 3장). H1·H2 쌍별 시간 비율의 95% 구간(Holm 보정 전), C2/C3의 90% 구간(TOST와 같은 구간), C3 − C1 오차 차이의 단측 95% 상한 | 문장 | 정원준 |
 | 8 | 임계값 민감도 | "12 px / 120 ms를 왜 골랐나" (피드백 Correctness) | **하지 않기로 함 (12/6).** `replay_thresholds.py`와 측정 도구(`tools/touch-probe.html`)는 손가락이 한 번 움직이면 뗄 때까지 정지로 보지 않는다. 프로토타입은 기준점을 옮기고 시간을 다시 잰다. 실제 인식기를 다시 구현하고 검증하는 데 드는 시간에 비해 리포트에 들어갈 분량(각주 하나)이 작다. 대신 근거를 "개발 중 측정 도구로 정했고 파일럿에서 인식 문제가 보고되지 않았다"로 쓰고, 도구의 규칙이 조금 달랐다는 점과 민감도 분석을 하지 않았다는 점을 한계로 적는다 | 문장 | 정원준 |
@@ -262,11 +296,13 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 
 > **Order.** Pooled across conditions, geometric mean switching time decreased from 4.76 s for the first condition to 3.94 s and 3.50 s for the second and third (F(2, 22) = 6.87, p = .005), consistent with within-session practice or transfer.
 
+> **Learning (exploratory).** Within each condition, C3 did not close the gap to C1 over the five main prompts: the paired C3/C1 time ratio was 1.03, 1.07, and 1.12 for the prompts that contained pen-and-size steps and ranged from 1.21 to 1.79 for those that contained size-only steps. Conditions were generally faster when performed later in the session. The largest change was for C3 size-only steps (6.0 s when performed first vs. 3.3 s when performed third; four participants per position), possibly reflecting transfer of Tune from C2. Even so, C1 was fastest among the conditions performed third (2.4 s). With four participants per cell, these data can neither confirm nor rule out a practice explanation; a longer study would be needed to tell whether C3's cost is transient.
+
 ## 7. 자료 위치
 
 | 자료 | 위치 | 비고 |
 |---|---|---|
-| 분석 코드 | 이 저장소 `analysis/` | 실행법은 README. 테스트 64개 |
+| 분석 코드 | 이 저장소 `analysis/` | 실행법은 README. 테스트 69개 |
 | 분석 방법 | `docs/analysis-plan.md` | 변경 이력 포함 |
 | 로그 형식 | `docs/log-schema.md` | v1.2 |
 | 원시 로그 (12명) | 팀 구글 드라이브 공유 폴더 "HCI" (P01~P12 폴더, 영상 포함). 강민진 USB 백업 | 참가자 데이터라 저장소에 없음 |
@@ -288,7 +324,7 @@ cd analysis
 ..\.venv\Scripts\python figures.py ..\data\raw           # 리포트용 그림
 ..\.venv\Scripts\python poster_figs.py ..\data\raw       # 포스터용 그림
 ..\.venv\Scripts\python supplementary.py ..\data\raw     # 5장 보조 분석 → analysis\output\보조_*.csv
-..\.venv\Scripts\python -m unittest discover -s tests    # 64개 통과
+..\.venv\Scripts\python -m unittest discover -s tests    # 69개 통과
 ```
 
 설문을 다시 받거나 고치면 `form_to_questionnaire.py <응답 CSV>`부터 돌린다. 그때 응답 CSV 사본에 P04 보정을 다시 적용해야 한다(2장).

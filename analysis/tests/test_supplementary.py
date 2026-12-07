@@ -326,5 +326,80 @@ class StartPointTest(unittest.TestCase):
                                    contrast[contrast["hypothesis"] == "H1"]["estimate"].to_numpy())
 
 
+# ---------- #5 학습 ----------
+
+ORDERS = ["C1-C2-C3", "C1-C3-C2", "C2-C1-C3", "C2-C3-C1", "C3-C1-C2", "C3-C2-C1"]
+
+
+def learning_frame(n_participants: int = 12, c3_factor: float = 1.0) -> pd.DataFrame:
+    """가짜 단계 표 (학습용). 참가자마다 역균형 순서로 세 조건, 조건마다 본과제 블록 5개, 블록마다 굵기만 단계 1개.
+
+    블록 번호는 실제처럼 조건 사이에 연습 블록 자리를 비워 둔다 (예: 2~6, 8~12, 14~18).
+    시간 = 3초 × (C3 면 c3_factor), 사람마다 조금씩 다르게.
+    """
+    rng = np.random.default_rng(10)
+    rows = []
+    for i, p in enumerate(PARTICIPANTS[:n_participants]):
+        order = ORDERS[i % 6].split("-")
+        person = np.exp(rng.normal(0, 0.1))
+        for position, cond in enumerate(order, start=1):
+            for k in range(5):
+                block = 2 + (position - 1) * 6 + k
+                t = 3000 * person * (c3_factor if cond == "C3" else 1.0)
+                rows.append({"participant": p, "condition": cond, "order_index": position, "block": str(block),
+                             "step_type": "size_only", "task_type": "word", "used_for_time": True,
+                             "log_t": float(np.log(t))})
+    return pd.DataFrame(rows)
+
+
+class LearningTest(unittest.TestCase):
+    def test_prompt_index_counts_blocks_within_condition(self):
+        """블록 14~18 → 순번 1~5. 블록 번호가 문자열이어도 숫자 순서로 센다 ('10' 이 '9' 보다 뒤)."""
+        frame = sup.with_prompt_index(learning_frame())
+        p01 = frame[frame["participant"] == "P01"].sort_values("block_no")
+        self.assertEqual(p01.groupby("condition")["prompt_index"].apply(list).tolist(), [[1, 2, 3, 4, 5]] * 3)
+        third = p01[p01["order_index"] == 3]
+        self.assertEqual(third["block_no"].tolist(), [14, 15, 16, 17, 18])
+        self.assertEqual(third["prompt_index"].tolist(), [1, 2, 3, 4, 5])
+
+    def test_excluded_prompt_stays_blank_and_later_prompts_keep_their_number(self):
+        """2번째 제시문 단계가 모두 빠져도 3번째는 3번째다 (앞으로 당기지 않는다)."""
+        frame = sup.with_prompt_index(learning_frame())
+        second = frame["prompt_index"] == 2
+        frame = learning_frame()
+        frame.loc[second.to_numpy(), "used_for_time"] = False
+        cells = sup.learning_cells(frame, "size_only", "prompt_index")
+        self.assertEqual(sorted(cells["prompt_index"].unique()), [1, 3, 4, 5])
+        table = sup.learning_table(frame)
+        prompts = table[(table["hypothesis"] == "H2") & (table["view"] == "제시문 순번")]
+        self.assertEqual(sorted(prompts["level"].unique()), [1, 3, 4, 5])
+
+    def test_ratio_to_c1_is_paired_and_positions_have_four_people(self):
+        """C3 가 모든 사람에게서 1.5배면 순번마다 C3/C1 = 1.5. 12명 역균형이면 위치마다 4명이고 비율은 비운다."""
+        table = sup.learning_table(learning_frame(c3_factor=1.5))
+        h2 = table[table["hypothesis"] == "H2"]
+        prompts = h2[(h2["view"] == "제시문 순번") & (h2["condition"] == "C3")]
+        np.testing.assert_allclose(prompts["ratio_to_C1"], 1.5)
+        self.assertTrue((prompts["ratio_n"] == 12).all())
+        positions = h2[h2["view"] == "조건 위치"]
+        self.assertTrue((positions["n"] == 4).all())
+        self.assertTrue(positions["ratio_to_C1"].isna().all())
+        self.assertTrue(table[table["hypothesis"] == "H1"].empty)   # 가짜 데이터에 펜+굵기 단계가 없음
+
+    def test_same_participants_as_the_hypothesis_test(self):
+        """한 조건이라도 빠진 참가자는 검정(complete_cases)처럼 뺀다."""
+        frame = learning_frame()
+        frame = frame[~((frame["participant"] == "P12") & (frame["condition"] == "C2"))]
+        cells = sup.learning_cells(frame, "size_only", "order_index")
+        self.assertNotIn("P12", set(cells["participant"]))
+
+    def test_figure_from_sample(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            made = sup.fig_learning(sup.load_prepared(SAMPLE), Path(tmp))
+            self.assertEqual([p.suffix for p in made], [".png", ".svg", ".csv"])
+            self.assertTrue(all(p.exists() and p.stat().st_size > 0 for p in made))
+
+
 if __name__ == "__main__":
     unittest.main()
