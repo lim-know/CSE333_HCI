@@ -53,7 +53,7 @@ cd analysis
 ..\.venv\Scripts\python validate_log.py ..\data\raw                # 오류 0건인지 확인
 ..\.venv\Scripts\python form_to_questionnaire.py <폼 응답.csv>    # 설문(구글 폼) → data\raw\questionnaire.csv, comments.csv
 ..\.venv\Scripts\python analyze.py ..\data\raw                     # 결과 표는 analysis\output\
-..\.venv\Scripts\python figures.py ..\data\raw                     # 포스터 그림 4개 → analysis\output\figures\ (PNG·SVG·CSV)
+..\.venv\Scripts\python figures.py ..\data\raw                     # 리포트 그림 4개 → analysis\output\figures\ (PNG·SVG·CSV)
 ..\.venv\Scripts\python poster_figs.py ..\data\raw                 # 12/3 제출 포스터(Notebook B안)의 손글씨 메모 그래프 → analysis\output\poster_figs\
 ..\.venv\Scripts\python supplementary.py ..\data\raw               # 최종 리포트용 보조 분석 → analysis\output\보조_*.csv
 ```
@@ -66,7 +66,7 @@ cd analysis
 | `form_to_questionnaire.py` | 구글 폼 설문 응답 CSV → `questionnaire.csv` (TLX ×10, 몇 번째 → 조건). 폼은 `tools/questionnaire-form.gs`로 만든다 |
 | `stats.py` | 가설 검정 H1~H5 (분석 계획 5·6장) |
 | `analyze.py` | 점검 → 단계 표 → 제외 규칙 → H1~H5 → 표를 `analysis/output/`에 저장 |
-| `figures.py` | 포스터·보고서 그림 4개 (분석 계획 8장). 검정과 같은 값으로 그리고, 조건 평균 ± 반복측정 95% CI. `analysis/output/figures/`에 PNG·SVG·CSV |
+| `figures.py` | 리포트 그림 4개 (분석 계획 8장). 검정과 같은 값으로 그린다. 12/7 데모데이 피드백으로 참가자 선을 없앴다. 시간은 기하평균 + 반복측정 68%·95% CI + ±1 SD, 오류·TLX·성공률은 중앙값 + IQR, far-out 값 표시. `analysis/output/figures/`에 PNG·SVG·CSV. 참가자 번호 없는 PNG는 `docs/figures/`에도 둔다 |
 | `poster_figs.py` | 제출한 포스터 Results 칸의 그래프 4개. figures.py와 같은 값에 빨간 펜 메모를 더한 225×100 pt 그림. `analysis/output/poster_figs/`에 SVG·PNG |
 | `supplementary.py` | 최종 리포트용 보조 분석 (탐색적, 새 p값 없음). 조건 차이의 신뢰구간(#7), 오류 쪼개기(#6 a·b), 시작점 민감도(#10), 연습 효과 표와 그림(#5), 터치 위치로 본 실패한 시도·쓰는 손 접촉(#6 c·d'). 번호는 `docs/analysis-results.md` 5장. `analysis/output/보조_*.csv`, 그림은 `analysis/output/figures/fig5_learning.*` |
 | `replay_thresholds.py` | 정지 임계값과 손→펜 간격을 바꿔 재계산 (`--still 12 120 --window 500 1000`). 손가락이 움직였을 때 처리하는 규칙이 프로토타입과 달라서(프로토타입은 기준점을 옮기고 시간을 다시 잼) 최종 리포트에는 쓰지 않는다 (12/6) |

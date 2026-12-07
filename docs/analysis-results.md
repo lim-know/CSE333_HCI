@@ -7,6 +7,7 @@
 - 12/6 추가: 5장 7번(조건 차이의 신뢰구간)을 끝냈다. 코드는 `analysis/supplementary.py`이고, 숫자는 3장 H1~H3에 넣었다.
 - 12/7 추가: 5장 6번 (a)(b)(c)(d')(오류 쪼개기, 손 위치), 10번(시작점 민감도), 5번(연습 효과)을 끝냈다. 같은 파일에 넣었고, 숫자는 3장 H1·H2·H4와 "보조 — 연습 효과"에 넣었다.
 - 5장 추가 분석은 모두 끝났다(서술형 9번은 12/7 1차 정리, 원문 대조 확인 남음). 임계값 민감도(8번)는 하지 않기로 했다(5장). 리포트용 Results 문장(6장은 초안)과 그림 배치도 아직이다.
+- 12/7 데모데이 피드백 5개를 반영했다(**9장**): 리포트 그림 4개를 참가자 선 대신 구간 막대로 바꿨고(평균·중앙값은 검정에 맞춤), 이상치를 사후 점검했고, 연습 효과를 재기 어려운 설계·정량–정성 대응·장기 연구 계획 초안을 정리했다. **장기 연구를 Future work로 어떻게 쓸지는 팀 결정이 필요하다(9.5).**
 
 - **방법과 그 이유**는 [분석 계획](analysis-plan.md)에 있다. 이 문서는 **결과, 리포트에 쓸 문장, 앞으로 할 분석, 자료 위치**를 모은 것이다.
 - 최종 리포트 마감은 12/18(금)이다. 팀 논문은 참고문헌을 빼고 6쪽이며, 개인 보고서는 뒤에 붙인다.
@@ -27,8 +28,8 @@
 | **H1** 펜+굵기 단계: C3가 C1·C2보다 빠르다 | C1 4.16 s, C2 5.65 s, C3 4.42 s. C2만 느리고, C1과 C3는 유의한 차이가 없다 | **일부 지지** (C3 < C2는 맞고, C3 < C1은 아님) |
 | **H2** 굵기만 단계: C2 ≈ C3, 둘 다 C1보다 빠르다 | C1 3.07 s, C2 3.56 s, C3 4.22 s. 차이가 뚜렷하지 않고, 방향은 오히려 C1이 가장 빠르다. C2–C3 동등성도 보이지 못했다 | **지지 안 됨** |
 | **H3** 첫 시도 굵기 오차: C3가 C1보다 나쁘지 않다 | 비열등성 성립 (p < .001). 첫 시도 성공률은 C1 96%, C2 88%, C3 90% | **지지** |
-| **H4** 모드 오류: C3가 C1보다 많다 (예상한 비용) | 펜 다운 100회당 C1 0.13, C2 1.56, C3 0.78. C3 > C1 (Holm p = .018). C2 평균은 한 사람 때문에 높다(참가자 중앙값 0.05, 0.41, 0.65) | **지지** (예상한 대로 비용이 있다) |
-| **H5** 작업 부하: C3가 낮고 더 선호된다 | Raw TLX C1 35, C2 37, C3 44 (p = .064). 선호 순위는 차이가 없고, 12명 중 7명이 C3를 꼴찌로 꼽았다 | **지지 안 됨** (방향은 반대) |
+| **H4** 모드 오류: C3가 C1보다 많다 (예상한 비용) | 펜 다운 100회당 C1 0.13, C2 1.56, C3 0.78. C3 > C1 (Holm p = .018). C2 평균은 한 사람 때문에 높다(참가자 중앙값 0.05, 0.41, 0.65). 그 사람을 빼면 전체 검정은 p = .076, C3 > C1은 유지(9.2) | **지지** (예상한 대로 비용이 있다. 전체 검정은 경계) |
+| **H5** 작업 부하: C3가 낮고 더 선호된다 | Raw TLX C1 35, C2 37, C3 44 (중앙값 41, 41, 48, p = .064). 선호 순위는 차이가 없고, 12명 중 7명이 C3를 꼴찌로 꼽았다 | **지지 안 됨** (방향은 반대) |
 | 보조: 순서 효과 | 순서상 첫째 4.76 s → 둘째 3.94 s → 셋째 3.50 s (p = .005) | 학습 효과가 크다 |
 
 한 줄 요약: **C3는 펜과 굵기를 같이 바꿀 때 Tune만 쓸 때(C2)보다 빠르고, 툴바(C1)와는 유의한 차이가 없다. 하지만 굵기만 바꿀 때는 이점이 없고, 모드 오류와 주관적 부하가 더 크다.**
@@ -117,7 +118,8 @@
 
 - 비열등성(마진 log2 1.10 = 0.138, 단측 대응 t): t(11) = −5.10, p < .001 → **C3는 C1보다 허용 범위 이상 나쁘지 않다**
 - 차이와 단측 95% 상한 (보조, `supplementary.py`): C3 − C1 = 0.017, 상한 0.059. 마진 0.138의 절반보다 작다. 굵기 배율로 바꾸면, C3의 첫 시도 오차가 C1보다 커 봐야 1.04배 정도다(마진은 1.10배). `stats.h3`의 출력 구간은 "C3 − 마진"으로 계산한 것이라 그대로 옮기면 안 되고, pingouin은 구간을 소수 둘째 자리로 반올림한다. 그래서 리포트 숫자는 `supplementary.py`의 값을 쓴다
-- 첫 시도 성공률 Friedman: χ²(2) = 5.52, p = .063
+- 첫 시도 성공률 Friedman: χ²(2) = 5.52, p = .063. 중앙값 [IQR]은 C1 100% [92, 100], C2 85% [82, 94], C3 92% [85, 100]이다(리포트 그림은 중앙값, 9.1)
+- 이상치 민감도 (사후, 9.2): C1 오차가 far-out인 두 사람을 빼도(n = 10) C3 − C1 = 0.038, 단측 95% 상한 0.080으로 마진 안이다(t(9) = −4.34, p < .001)
 
 ### H4 — 모드 오류 (펜 다운 100회당 오답 획 + 되돌린 발동)
 
@@ -132,6 +134,8 @@
 
 - Friedman: χ²(2) = 6.05, p = .049, W = .25
 - Wilcoxon (Holm): C1–C3 p = .018 (C3가 많음), C1–C2 p = .065, C2–C3 p = .97
+- 참가자 중앙값 [IQR]: C1 0.05 [0, 0.20], C2 0.41 [0.23, 1.13], C3 0.65 [0.22, 1.14]. 검정이 순위 기반이라 리포트 그림과 본문은 중앙값을 쓴다(9.1)
+- **이상치 민감도 (사후, 9.2):** C2에서 한 사람(12.0, 그다음 큰 값 2.0)이 Tukey far-out이다. 순위 검정이라 이 값을 2.0으로 잘라도 검정은 똑같다(평균만 1.56 → 0.73). 그 사람을 빼면(n = 11) Friedman χ²(2) = 5.15, p = .076, W = .23이고, Wilcoxon(Holm) C1–C3 p = .035, C1–C2 p = .13, C2–C3 p = .70이다
 
 **오류 쪼개기 (보조, 12/7, `supplementary.py`, 5장 6번 (a)(b))** — 기술통계만 내고 검정은 하지 않았다. 단계와 참가자는 H4와 같고, 합계도 위 표와 같다.
 
@@ -207,6 +211,7 @@ C3에서 펜 오른쪽이던 터치는 C1의 쓰는 손 접촉과 같은 곳(펜
 | 1위 / 2위 / 3위 인원 | 2 / 9 / 1 | 7 / 1 / 4 | 3 / 2 / 7 |
 
 - TLX Friedman: χ²(2) = 5.49, p = .064, W = .23. Wilcoxon(Holm)으로 C1–C3 p = .08, C2–C3 p = .08, C1–C2 p = .58
+- TLX 중앙값 [IQR]: C1 40.8 [23.3, 52.1], C2 40.8 [22.5, 49.2], C3 47.5 [37.1, 55.0]. 리포트 그림은 중앙값이다(9.1). far-out 값은 없다
 - 순위 Friedman: χ²(2) = 2.17, p = .34
 - 1위를 가장 많이 받은 건 C2(7명)이고, C3는 7명이 꼴찌로 꼽았다. 다만 C3를 1위로 꼽은 사람도 3명 있다.
 
@@ -321,7 +326,7 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 | # | 분석 | 왜 | 방법 | 결과물 | 담당 |
 |---|---|---|---|---|---|
 | 1 | 5절 Results 본문 | 리포트 핵심 | 3장 숫자를 6장 영어 문장으로 | 본문 + 표 1개 (제외 표, 2장) | 정원준 |
-| 2 | 리포트용 그림 | 포스터 그림은 손글씨 메모가 있어 논문에 맞지 않는다 | `figures.py` (90 × 55 mm, 7 pt, 반복측정 95% CI) | fig1~4. 6쪽에 다 들어가지 않으면 fig1·fig3을 우선 | 정원준 |
+| 2 | 리포트용 그림 | 포스터 그림은 손글씨 메모가 있어 논문에 맞지 않는다 | `figures.py` (90 × 55 mm, 7 pt). **12/7 데모데이 피드백으로 표시 방식을 바꿈**: 참가자 선 없이 점만, 시간은 기하평균 + 반복측정 68%·95% 구간 + ±1 SD, 오류·TLX·성공률은 중앙값 + IQR, far-out 값 표시 (9.1) | fig1~4 (`docs/figures/`). 6쪽에 다 들어가지 않으면 fig1·fig3을 우선 | 정원준 |
 | 3 | 참가자 정보 채우기 | 재현성 (Correctness) | 나이·성별은 동의서·폼에 있는지 확인. 없으면 "수집 안 함"으로 적는다 | 4절 한 문단 | 진행자 확인 필요 |
 | 4 | 설문 보정(P04) 확인 | 데이터 처리 투명성 | 실험 진행 기록과 대조 | 한 줄 | 진행자 확인 필요 |
 | 11 | Windows 터치·손바닥 설정 확인 (12/7 추가) | 한계를 정확히 쓰려고. 장비 체크리스트에 이 항목이 없었다 | **12/7 확인함.** 진행자가 장비 B 설정 화면을 확인했다: "펜을 사용하는 동안 터치 입력 무시"는 꺼져 있었고, 실험 전에 따로 바꾸지 않았다. 화면과 다른 펜 설정은 [장비 세팅 문서](device-setup.md#본실험-장비-b의-펜-설정-127-사후-확인)에 정리했다. 로그와도 맞는다(펜이 닿아 있는 동안 터치 전달, 제스처 675번 작동). 기기 자체의 손바닥 거르기는 로그로 알 수 없다(접촉 크기가 모두 50) | 한 줄 | 정원준 |
@@ -358,13 +363,17 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 - 제시문: 세 세트가 같은 순번에 같은 구성의 단계를 갖고, 세트는 조건에 고르게 배정했다 (3장 "보조 — 연습 효과"의 구성 표).
 - 손바닥 거르기 꺼짐, 시간 제한 없음, 인식 임계값 12 px / 120 ms는 개발 중 측정 도구로 정하고 파일럿에서 문제가 보고되지 않았다 (5장 8번).
 - 보조 분석은 탐색적이고 새 p값을 내지 않는다고 밝힌다. 시작점 민감도는 사후 분석이라고 밝힌다.
+- 그림 표시 방식 한 문장: 시간은 기하평균과 반복측정 구간, 순위 검정 지표는 중앙값과 IQR (9.1).
+- 참가자 값 이상치는 계획에 없었고 사후 민감도로만 봤다고 밝힌다. 주 분석에서는 아무도 빼지 않았다 (9.2).
 - 팀 확인 필요: 나이·성별(5장 3번), P04 설문 보정(2장).
 
 **5절 결과**
 - H1~H5 문단에 비율과 구간을 같이 쓴다 (#7).
 - H4 뒤에 오류 쪼개기 두세 문장 (#6 a·b): C2 평균은 한 사람 때문, 단계로 세면 C2 ≈ C3 ≈ C1의 3배, C3는 펜이 틀린 오류가 많다.
 - 이어서 손 위치 한두 문장 (#6 c·d'): C3 제스처의 26%에서 쓰는 손이 손가락으로 세어졌고, C3 되돌림 11건 중 9건, 펜 오답 18단계 중 6단계가 그 경우다.
-- 그림: fig1(H1)과 fig3(오류)을 먼저 넣는다. 자리가 남으면 fig2(H2), fig4(부하). fig5(연습 효과)는 본문에 넣기 어려우면 문장으로만 쓴다.
+- H4 끝에 이상치 민감도 한 문장 (9.2): 한 사람을 빼면 전체 검정은 p = .076, C3 > C1은 유지.
+- 숫자는 그림과 맞춘다: H4·H5·첫 시도 성공률은 중앙값 [IQR]을 먼저, 평균은 괄호에 (9.1 표).
+- 그림: fig1(H1)과 fig3(오류)을 먼저 넣는다. 자리가 남으면 fig2(H2), fig4(부하). fig5(연습 효과)는 본문에 넣기 어려우면 문장으로만 쓴다. 그림 설명 초안은 9.1.
 - 표: 제외 표(2장).
 
 **6절 논의**
@@ -375,8 +384,11 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 - **C1 슬라이더를 바로 누르는 행동:** H2에서 C1이 빠른 이유 (4장).
 - **정신적 요구:** C3의 TLX 정신적 요구가 C1의 두 배 이상이다. 손가락 수와 펜 슬롯의 대응을 기억해야 하는 부담일 수 있다 (서술형 9번으로 보강 가능).
 - **연습:** 같은 순번에서 C3/C1이 줄지 않았다. 조건 위치로는 C3 굵기만에서 이득이 컸을 수 있지만 4명씩이다. 그래서 연습 부족 설명은 배제도 확인도 못 한다. "학습 곡선"이라는 말은 쓰지 않는다.
+- **정량과 정성:** 문단마다 "수치 → 서술형 주제(인원) → 로그 확인" 순서로 쓴다. 대응표는 9.4.
+- **Future work:** 장기 연구 계획 (9.5, 팀 결정 필요).
 
 **한계**
+- **연습 효과를 재기 어려운 설계** (데모데이 피드백 3, 9.3): 순번마다 과제 구성이 다르고, 조건당 제시문 5개, 세션 1회, 위치별 4명.
 - 시작점: 실패한 제스처 시도가 시간에서 빠질 수 있다. 지시 기준으로 다시 재면 순서는 같지만, 본래 지표가 C2·C3를 조금 유리하게 잴 수 있다 (#10). 손 위치로 세어 보면 그런 후보가 있는 단계는 C2 13%, C3 7%, C1 1단계라서, C3 < C2 결론은 오히려 보수적이다 (#6 c).
 - 짧은 연습(조건당 연습 1 + 본과제 5)과 큰 순서 효과.
 - n = 12: H2 동등성을 보이지 못한 것은 검정력 문제일 수 있다.
@@ -396,13 +408,13 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 
 > **H2.** For size-only steps, the effect of condition was not significant, F(2, 22) = 3.09, p = .066, η²G = .18, although the Friedman test was borderline (χ²(2) = 6.00, p = .0498); neither planned comparison with C1 survived Holm correction (C1–C2 p_Holm = .15, C1–C3 p_Holm = .11). Means were in the opposite order to our prediction (C1 3.07 s, C2 3.56 s, C3 4.22 s), and equivalence of C2 and C3 within a time ratio of 0.80–1.25 could not be shown (TOST p = .35; C2/C3 = 0.84, 90% CI [0.66, 1.07]). H2 was not supported.
 
-> **H3.** The mean absolute log2 size error of the first stroke after a switch met the prespecified non-inferiority criterion: C3 (0.051) versus C1 (0.034), difference 0.017 with a one-sided 95% upper bound of 0.059, below the margin of log2(1.10) = 0.138 (t(11) = −5.10, one-sided p < .001). First-attempt success was 96%, 88%, and 90% for C1, C2, and C3.
+> **H3.** The mean absolute log2 size error of the first stroke after a switch met the prespecified non-inferiority criterion: C3 (0.051) versus C1 (0.034), difference 0.017 with a one-sided 95% upper bound of 0.059, below the margin of log2(1.10) = 0.138 (t(11) = −5.10, one-sided p < .001). Median first-attempt success was 100%, 85%, and 92% for C1, C2, and C3 (means 96%, 88%, and 90%).
 
-> **H4.** Mode errors (strokes in a wrong pen state plus reverted gestures, per 100 pen-downs) differed across conditions (Friedman χ²(2) = 6.05, p = .049, W = .25). As expected, C3 had a higher observed mode-error rate (0.78) than C1 (0.13; Wilcoxon p_Holm = .018); C2 (1.56) did not differ reliably from either. The C2 mean was driven by one participant (per-participant medians 0.05, 0.41, and 0.65). Counting steps with at least one wrong-state stroke instead of strokes, C2 (25 of 294) and C3 (28 of 296) were similar, and both were about three times C1 (8 of 296). C3 errors were mostly wrong-pen strokes, and 11 of these 18 steps were size-only steps, where C3 still requires placing as many fingers as the current pen's slot number; C2 errors were mostly wrong-size strokes (20 steps). Touch positions suggest that part of C3's error cost came from the writing hand: because palm contacts were not filtered, a resting writing hand was counted as a finger in 123 of 476 C3 gestures (26%; 11 participants, about half of them from one participant), including 9 of the 11 reverted gestures, and in 6 of the 18 wrong-pen steps the gesture that set the wrong pen had counted the writing hand. The remaining 12 wrong-pen steps involved only left-hand contacts.
+> **H4.** Mode errors (strokes in a wrong pen state plus reverted gestures, per 100 pen-downs) differed across conditions (Friedman χ²(2) = 6.05, p = .049, W = .25). As expected, C3 had more mode errors (median 0.65, IQR 0.22–1.14) than C1 (0.05, 0–0.20; Wilcoxon p_Holm = .018); C2 (0.41, 0.23–1.13) did not differ reliably from either. One participant's C2 rate (12.0; next highest 2.0) lay beyond Tukey's far-out fence (Q3 + 3 IQR) and raised the C2 mean to 1.56. Because the tests were rank-based, capping this value at the next highest left them unchanged; excluding the participant in a post hoc sensitivity analysis made the omnibus test non-significant (χ²(2) = 5.15, p = .076), whereas the C1–C3 difference remained (p_Holm = .035). Counting steps with at least one wrong-state stroke instead of strokes, C2 (25 of 294) and C3 (28 of 296) were similar, and both were about three times C1 (8 of 296). C3 errors were mostly wrong-pen strokes, and 11 of these 18 steps were size-only steps, where C3 still requires placing as many fingers as the current pen's slot number; C2 errors were mostly wrong-size strokes (20 steps). Touch positions suggest that part of C3's error cost came from the writing hand: because palm contacts were not filtered, a resting writing hand was counted as a finger in 123 of 476 C3 gestures (26%; 11 participants, about half of them from one participant), including 9 of the 11 reverted gestures, and in 6 of the 18 wrong-pen steps the gesture that set the wrong pen had counted the writing hand. The remaining 12 wrong-pen steps involved only left-hand contacts.
 
 > **Measurement (limitation).** Switching time starts at the end of the last stroke in the previous pen state, so a failed gesture followed by such a stroke moves the start later and the failed attempt is not timed. In a post hoc check timed from the cue instead, the H1 order was unchanged (C2/C1 = 1.23 [0.99, 1.51]; C3/C2 = 0.90 [0.79, 1.02]), but all intervals included 1 because this measure also includes copying that continued after the cue. The C3/C1 ratio rose from 1.06 to 1.10 [0.91, 1.33], so the primary measure may slightly favor the gesture conditions over the toolbar. Strokes in the previous state drawn while a left-hand finger was on the screen, that is, candidate failed gesture attempts that the primary measure would not time, occurred in 19 of 146 (13%) C2 and 11 of 149 (7%) C3 time-analysis steps, versus 1 of 150 in C1. Because such candidates were more frequent in C2 than in C3, this bias would, if anything, understate C3's advantage over C2.
 
-> **H5.** Raw NASA-TLX scores were 35.4, 37.1, and 44.4 for C1, C2, and C3 (Friedman χ²(2) = 5.49, p = .064), with the largest descriptive difference in mental demand (20.8, 24.2, 49.2). The preference-rank comparison was inconclusive (χ²(2) = 2.17, p = .34); seven of 12 participants ranked C3 last and three ranked it first. H5 was not supported.
+> **H5.** Median Raw NASA-TLX scores were 40.8, 40.8, and 47.5 for C1, C2, and C3 (means 35.4, 37.1, and 44.4; Friedman χ²(2) = 5.49, p = .064), with the largest descriptive difference in mental demand (20.8, 24.2, 49.2). The preference-rank comparison was inconclusive (χ²(2) = 2.17, p = .34); seven of 12 participants ranked C3 last and three ranked it first. H5 was not supported.
 
 > **Order.** Pooled across conditions, geometric mean switching time decreased from 4.76 s for the first condition to 3.94 s and 3.50 s for the second and third (F(2, 22) = 6.87, p = .005), consistent with within-session practice or transfer.
 
@@ -416,14 +428,15 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 
 | 자료 | 위치 | 비고 |
 |---|---|---|
-| 분석 코드 | 이 저장소 `analysis/` | 실행법은 README. 테스트 74개 |
+| 분석 코드 | 이 저장소 `analysis/` | 실행법은 README. 테스트 75개 |
+| 리포트 그림 PNG (참가자 번호 없음) | 이 저장소 `docs/figures/` (fig1~5) | 12/7 데모데이 피드백 반영본. SVG·값 표는 `analysis/output/figures/` |
 | 분석 방법 | `docs/analysis-plan.md` | 변경 이력 포함 |
 | 로그 형식 | `docs/log-schema.md` | v1.2 |
 | 원시 로그 (12명) | 팀 구글 드라이브 공유 폴더 "HCI" (P01~P12 폴더, 영상 포함). 강민진 USB 백업 | 참가자 데이터라 저장소에 없음 |
 | 분석용 사본 | 정원준 PC `data/raw/` (영상 뺀 CSV, 설문 보정 기록 `form_corrections.md`) | `.gitignore`로 막혀 있음 |
 | 설문 원본 | 구글 폼 응답 (설문 폼, 동의서 폼 따로) | 변환: `form_to_questionnaire.py` |
 | 결과 표 | 정원준 PC `analysis/output/*.csv` | 필요하면 공유 |
-| 그림 (깨끗한 버전) | 드라이브 "HCI/figures/clean" (`figures.py`, 600 dpi PNG + SVG) | 리포트용 |
+| 그림 (깨끗한 버전) | 드라이브 "HCI/figures/clean" (`figures.py`, 600 dpi PNG + SVG) | 12/2 판(참가자 선). 12/7 판은 위 `docs/figures/` |
 | 그림 (포스터 버전) | 드라이브 "HCI/figures/poster" (Figma에서 뽑은 PNG·SVG). 다시 만들려면 `analysis/poster_figs.py` | 손글씨 메모 포함 |
 | 포스터 | Figma "Count & Tune A3 Research Poster"의 프레임 "A3 Poster — Notebook (B)". 제출본 PDF는 블랙보드 | 12/3 제출 |
 | 하프 리포트 | 팀 Overleaf 프로젝트 | 최종 리포트도 같은 양식 |
@@ -438,7 +451,154 @@ cd analysis
 ..\.venv\Scripts\python figures.py ..\data\raw           # 리포트용 그림
 ..\.venv\Scripts\python poster_figs.py ..\data\raw       # 포스터용 그림
 ..\.venv\Scripts\python supplementary.py ..\data\raw     # 5장 보조 분석 → analysis\output\보조_*.csv
-..\.venv\Scripts\python -m unittest discover -s tests    # 74개 통과
+..\.venv\Scripts\python -m unittest discover -s tests    # 75개 통과
 ```
 
 설문을 다시 받거나 고치면 `form_to_questionnaire.py <응답 CSV>`부터 돌린다. 그때 응답 CSV 사본에 P04 보정을 다시 적용해야 한다(2장).
+
+## 9. 데모데이 피드백 반영 (12/7)
+
+데모데이(포스터 발표)에서 받은 피드백 5개와 대응이다. 1·2번은 코드로 반영했고(`figures.py`), 나머지는 리포트에 쓸 내용으로 정리했다. 새로 계산한 값은 모두 사후 점검이다.
+
+| # | 피드백 | 판단 | 반영 | 리포트 위치 |
+|---|---|---|---|---|
+| 1 | 그래프를 참가자 선 대신 SD·구간 형식으로. 평균과 중앙값 중 무엇이 중요한지 | 맞다. 선이 많아 조건 차이와 구간이 묻힌다. 가운데 값은 각 지표의 검정에 맞춘다 | 리포트 그림 4개를 바꿈 (9.1) | 5절 그림, 4절 한 문장 |
+| 2 | 이상치를 처리하고 그래프를 다시 (C2 오류) | C2 오류에서 한 사람이 평균과 축을 끌어올렸다. 검정은 순위 기반이라 영향이 작다 | 사후 점검과 민감도 (9.2) | 5절 H4 한두 문장 |
+| 3 | 학습 효과를 재기 어려운 과제 설계, 포스터에 안 보임 | 맞다. 5장 5번에서 이미 확인한 내용이다 | 설계 한계 정리 (9.3) | 한계, 그림 5 또는 문장 |
+| 4 | 정량과 정성을 잘 조율 | 서술형 주제마다 맞는 수치와 로그 근거가 있다 | 대응표 (9.4) | 6절 논의 구성 |
+| 5 | (교수님) 퓨처 워크로 제시할지, 장기 연구 계획을 세울지 | 12/18까지 실행은 불가능하다. 구체적인 계획을 Future work로 쓰는 쪽을 추천한다 | 계획 초안 (9.5) | 6절 끝. **팀 결정 필요** |
+
+### 9.1 그림 표시 방식 (피드백 1)
+
+참가자를 잇는 선을 없앴다. 참가자는 조건마다 왼쪽에 작은 회색 점으로만 둔다. 가운데 점과 막대는 그 지표의 주 검정에 맞춘다.
+
+| 그림 | 주 검정 | 가운데 점 | 막대 |
+|---|---|---|---|
+| fig1 H1, fig2 H2 (전환 시간) | RM-ANOVA (로그) | 기하평균 | 굵은 막대 = 68% 구간(약 ±1 SE), 가는 막대 = 95% 구간(약 ±2 SE), 오른쪽 연한 막대 = 참가자 간 ±1 SD |
+| fig3 (a) 첫 시도 성공률, (b) 오류 | Friedman | 중앙값 | 사분위 범위(IQR) |
+| fig4 (a) Raw TLX | Friedman | 중앙값 | IQR. (b) 선호 순위는 그대로 |
+
+- **구간과 SD는 다른 것이다.** 68%·95% 구간은 반복측정용(Cousineau–Morey)이다. 사람마다 원래 빠르고 느린 차이를 빼고 조건 차이만 남긴 구간이라 대응 검정과 맞는다. SD는 사람 간 차이까지 들어간 퍼짐이라 훨씬 길다. 조건 비교는 구간으로 읽고, 사람마다 얼마나 다른지는 SD와 점으로 읽는다. 그림 설명에 이 구분을 꼭 쓴다.
+- **평균이냐 중앙값이냐:**
+  - 시간은 로그 평균(기하평균)을 쓴다. 시간 분포는 오른쪽 꼬리가 길어서 초 단위 산술평균은 느린 시행에 끌려간다. 기하평균은 중앙값과 거의 같다(H1 기하평균 4.16 / 5.65 / 4.42 s, 중앙값 4.25 / 5.67 / 4.38 s). 그래서 어느 쪽을 써도 결론이 같고, 검정과 같은 척도인 기하평균을 쓴다.
+  - 오류·TLX·첫 시도 성공률은 순위 검정이므로 중앙값 [IQR]을 쓰고, 평균은 참고로만 적는다. 오류는 둘이 크게 다르다(C2 평균 1.56, 중앙값 0.41).
+- **본문 숫자도 그림에 맞춘다:**
+
+| | C1 | C2 | C3 |
+|---|---|---|---|
+| 오류 100회당, 중앙값 [IQR] | 0.05 [0, 0.20] | 0.41 [0.23, 1.13] | 0.65 [0.22, 1.14] |
+| Raw TLX, 중앙값 [IQR] | 40.8 [23.3, 52.1] | 40.8 [22.5, 49.2] | 47.5 [37.1, 55.0] |
+| 첫 시도 성공률, 중앙값 [IQR] | 100% [92, 100] | 85% [82, 94] | 92% [85, 100] |
+| (참고) 평균: 오류 / TLX / 성공률 | 0.13 / 35.4 / 96% | 1.56 / 37.1 / 88% | 0.78 / 44.4 / 90% |
+
+- 포스터(12/3 제출)는 다시 만들 수 있게 그대로 두었다(`poster_figs.py`는 예전 방식).
+- 그림은 참가자 번호가 없어서 저장소에 올렸다. SVG와 값 표(CSV)는 `analysis/output/figures/`에 있다.
+
+![H1 전환 시간: 기하평균, 68%·95% 반복측정 구간, ±1 SD](figures/fig1_h1_switch_time.png)
+
+![H2 전환 시간](figures/fig2_h2_size_time.png)
+
+![(a) 첫 시도 성공률 (b) 오류: 중앙값과 IQR, far-out 값은 속이 빈 점](figures/fig3_errors.png)
+
+![(a) Raw TLX 중앙값과 IQR (b) 선호 순위](figures/fig4_workload.png)
+
+그림 설명 (영어 초안):
+
+> **Switching time (Fig. 1, 2).** Grey dots are participants (n = 12). Coloured points are geometric means; thick and thin bars are 68% and 95% within-subject confidence intervals (Cousineau–Morey), which are appropriate for comparing conditions. The light capped bar to the right is ±1 SD across participants, which also contains between-participant differences.
+
+> **Errors and first-attempt success (Fig. 3), workload (Fig. 4a).** Points are medians and thick bars interquartile ranges, matching the rank-based tests. The open circle is a far-out value (beyond Q3 + 3 IQR), drawn at the top of the axis with its actual value; it was retained in all tests.
+
+### 9.2 이상치 (피드백 2)
+
+이상치는 두 층이 있다.
+
+1. **단계(시행) 이상치:** 계획대로 이미 뺐다. 참가자 × 조건 × 단계 종류 × 과제 종류 안에서 중앙값 ± 3 MAD 밖인 단계다(2장 제외 표: C1 7, C2 13, C3 10단계). 시간 분석에만 해당한다.
+2. **참가자 값 이상치:** 계획에 없었다. 피드백을 받고 그림에 쓰는 참가자 × 조건 값에 Tukey의 far-out 기준(Q1 − 3 IQR 아래, Q3 + 3 IQR 위)을 **사후에** 적용했다. 계획(6장)에서 참가자를 빼는 규칙은 25% 규칙뿐이다. 그래서 주 분석에서는 아무도 빼지 않고, 민감도로만 본다.
+
+| 지표 (참가자 × 조건 값) | far-out |
+|---|---|
+| H1·H2 전환 시간 (로그), Raw TLX, 첫 시도 성공률 | 없음 |
+| H4 오류 | **C2에서 1명** (12.0, 그다음 큰 값 2.0) |
+| H3 첫 시도 오차 (그림에는 없음) | C1에서 2명. C1은 대부분 오차가 0이라 IQR이 아주 작아서 걸렸다 |
+
+**H4의 그 한 사람**
+- 주 검정(Friedman, Wilcoxon)은 순위만 본다. 이 사람의 C2 값이 12.0이든 2.1이든 이 사람 안의 순위(C1 < C3 < C2)는 같다. 그래서 **값을 그다음 큰 값(2.0)으로 잘라도 검정 결과가 똑같다.** 바뀌는 것은 평균뿐이다(C2 1.56 → 0.73). 포스터에서 C2가 튀어 보인 것은 그림이 평균을 썼기 때문이고, 검정은 영향을 받지 않았다.
+- 이 사람을 아예 빼면(n = 11): Friedman χ²(2) = 5.15, p = .076, W = .23. Wilcoxon(Holm) C1–C3 p = .035, C1–C2 p = .13, C2–C3 p = .70. 중앙값은 C1 0.10, C2 0.38, C3 0.74다.
+- **해석:** "C3가 C1보다 오류가 많다"는 쌍 비교로는 두 경우 모두 유지된다. 전체 검정은 원래도 경계였고(p = .049), 한 명을 빼면 .076이 된다. 리포트에는 H4를 "지지"로 쓰되, 전체 검정이 경계라는 점과 이 민감도를 같이 적는다.
+- 이 사람은 C2 오답 획의 58%를 낸 사람이다(3장 H4 오류 쪼개기). 누구인지는 공개 문서에 적지 않는다.
+
+**H3** (C1 두 사람을 빼면, n = 10): C3 − C1 = 0.038, 단측 95% 상한 0.080으로 마진 0.138 안이다(t(9) = −4.34, p < .001). 비열등성이 유지된다. 이 두 사람은 C1 오차가 커서, 빼면 C1이 더 좋아지고 검정이 더 어려워지는 쪽인데도 그렇다.
+
+영어 초안 (H4 문단에 넣은 문장과 같다):
+
+> One participant's C2 mode-error rate (12.0 per 100 pen-downs; next highest 2.0) lay beyond Tukey's far-out fence (Q3 + 3 IQR). Because the planned tests were rank-based, capping this value at the next highest left them unchanged. In a post hoc sensitivity analysis excluding this participant, the omnibus test was no longer significant (Friedman χ²(2) = 5.15, p = .076), whereas C3 still had more mode errors than C1 (Wilcoxon p_Holm = .035).
+
+### 9.3 연습 효과를 재기 어려운 설계 (피드백 3)
+
+맞는 지적이다. 5장 5번에서 이미 확인했고(3장 "보조 — 연습 효과"), 포스터에는 넣지 못했다. 재기 어려운 이유는 네 가지다.
+
+1. 제시문 순번마다 과제 구성이 다르다(3장 구성 표). 순번에 따라 시간이 바뀌어도 연습 때문인지 과제 차이 때문인지 가릴 수 없다.
+2. 조건당 본과제 제시문이 5개뿐이고, 한 제시문에 같은 종류의 단계가 1~3개다. 펜+굵기 단계는 2~4번째 제시문에만 있다.
+3. 조건을 세션의 몇 번째로 했는지는 역균형 때문에 사람마다 다르다. 위치별로 비교하면 다른 사람 4명씩이다.
+4. 세션이 한 번이고, 조건마다 연습 제시문은 1개다.
+
+역균형은 조건 비교에서 순서 효과를 상쇄해 줄 뿐, 연습 효과를 재 주지는 않는다. 그래서 C3의 비용이 익숙하지 않아서 생긴 것인지, 방식 자체의 비용인지는 이 실험으로 답할 수 없다. 이 질문이 9.5로 이어진다.
+
+리포트에서는:
+- 한계 절에 위 1~4를 두세 문장으로 쓰고, 5장 5번 결과(같은 순번에서 C3/C1이 줄지 않음)를 한 문장으로 붙인다.
+- 자리가 있으면 그림 5, 없으면 문장만 쓴다.
+- 서술형에서 "연습하면 나아질 것"이라고 한 사람이 2명 있다(9.4).
+
+영어 초안:
+
+> Our design was not suited to measuring learning. The task mix differed between prompt positions, each condition had only five main prompts in a single session, and the position of a condition within the session varied between participants because of counterbalancing (four participants per position). Counterbalancing removes order effects from the condition comparison but does not estimate practice effects. Within-prompt C3/C1 ratios did not decrease across prompts, but these data cannot separate an unfamiliarity cost from an intrinsic cost of Count.
+
+### 9.4 정량과 정성 맞추기 (피드백 4)
+
+논의 문단마다 **수치 → 서술형 주제(인원) → 로그로 확인** 순서로 쓴다. 인원은 정원준이 1차로 분류한 값이다(5장 9번, 원문 대조 전).
+
+| 수치 결과 | 서술형 주제 (인원) | 로그 근거 |
+|---|---|---|
+| C3 정신적 요구 49.2 vs C1 20.8 (H5 문항) | 손가락 수와 펜의 대응 등을 기억해야 함 (4) | 없음 (설문만) |
+| C3의 "필기 흐름 유지" 만족도가 가장 낮음(5.0), C3 모드 오류 (H4) | 제스처가 인식되지 않거나 잘못 인식됨 (6) | 이렇게 말한 사람이 로그에서도 쓰는 손 접촉이나 실패한 시도 후보가 가장 많았다 (3장 H4 "손 위치") |
+| H1 C3가 C2보다 22% 빠름 | 손을 툴바로 옮기지 않아 편함 (4) | 조작 시간 중앙값: C2 2.3 s, C3 1.6 s (4장, 글씨 표시) |
+| 선호 1위는 C2(7명), 만족도는 C1·C2가 C3보다 높음 | 평소 쓰던 앱·툴바에 빗댄 선호 (5) | 없음 |
+| C2에서 상태가 그대로인 제스처 40건 중 29건이 펜만 바꾸는 단계에서 나옴 (H4 쪼개기) | 툴바와 제스처가 섞인 C2가 헷갈림 (3) | 펜을 툴바로 바꾸는 단계라 제스처를 쓸 일이 없다. 헷갈렸다는 답과 맞는 해석이지만 확인은 아니다 |
+| 같은 순번에서 C3/C1이 줄지 않음 (연습 효과) | 연습하면 나아질 것 (2) | 짧은 세션이라 확인할 수 없음 (9.3) |
+
+- 팀 논문에는 주제별 인원만 쓴다. 인용은 개인 보고서에서만 쓴다(5장 9번).
+- 균형을 위해 반대쪽도 쓴다: C3를 1위로 꼽은 사람이 3명이고, 손을 옮기지 않아 편하다는 답도 4명이다.
+- 분류는 한 사람이 했다. 다른 팀원 한 명이 원문과 대조해 주면 "두 사람이 확인했다"고 쓸 수 있다(**팀 요청**).
+
+### 9.5 Future work냐 장기 연구 계획이냐 (피드백 5, 팀 결정 필요)
+
+**추천: 12/18 전에 장기 연구를 실행하지는 않고, 리포트 Future work에 구체적인 장기 연구 계획을 쓴다.** 마감까지 일정상 실행할 수 없다. 그렇다고 "더 연습이 필요하다"로만 끝내면 교수님 질문에 답하지 못한다. 그래서 9.3의 한계를 하나씩 고친 설계를 제시한다.
+
+계획 초안:
+
+| 항목 | 내용 | 이번 실험과 다른 점 |
+|---|---|---|
+| 질문 | ① 연습하면 C3가 C1을 따라잡는가 ② 모드 오류는 연습으로 줄어드는가, 손바닥 거르기로 줄어드는가 ③ 정신적 요구는 익숙해지면 줄어드는가 | 이번 실험이 답하지 못한 질문 |
+| 조건 | C1, C3. C2는 Count의 효과를 보는 비교라 이번 실험으로 답했다. 세션 시간을 줄이려고 뺀다 | 3 → 2조건 |
+| 세션 | 5회(1·2·3·5·8일째) + 1주 쉰 뒤 유지 확인 1회. 회마다 두 조건을 모두 하고 순서는 회마다 바꾼다 | 1회 → 6회 |
+| 과제 블록 | 모든 블록의 단계 구성을 같게 하고 글만 바꾼다. 그러면 블록 번호가 곧 연습량이다 | 순번마다 구성이 달랐다 |
+| 프로토타입 | 손바닥 거르기 켬(펜 끝 오른쪽 아래 접촉 무시), 접촉 크기 기록, Windows 펜 설정을 체크리스트에 | `palm_px=0`, 설정 미기록 |
+| 참가자 | 이 수업 수강생이 아닌 사람 약 20명 | 수강생 12명 (요구 특성) |
+| 측정 | 블록별 전환 시간·오류, 회마다 TLX, 회 시작 때 손가락–펜 대응을 기억하는지 확인, 마지막 회에 선호 | 기억 확인 추가 |
+| 분석 | 주 검정 하나: 마지막 회 펜+굵기 단계의 C3/C1 시간 비율(로그 대응 t, 비열등성 마진 1.10배). 보조: 사람마다 블록별 시간에 거듭제곱 법칙 곡선(Newell & Rosenbloom, 1981)을 맞춰 학습 속도와 점근값을 비교. 조건 × 회 two-way는 주 검정으로 쓰지 않는다(분석 계획 1장 방침) | |
+
+**표본 크기 근거 (이번 데이터로 추정):** H1에서 사람별 C3/C1 로그 차이의 SD는 0.167이었다. C3가 C1보다 1.10배 넘게 느리지 않음을 보이려면(단측 α = .05, 검정력 80%), 실제 차이가 없을 때 21명, C3가 실제로 3% 느릴 때 42명이 필요하다. 굵기만 단계는 SD가 0.51로 커서 같은 계산이 170명을 넘는다. 그래서 장기 연구의 주 지표는 펜+굵기 단계로 하고, 굵기만 단계는 기술통계로 본다. 사람당 단계 수가 늘면 측정 잡음은 줄지만, 사람마다 실제로 다른 부분은 줄지 않는다.
+
+그 밖의 future work (한 줄씩):
+- 펜 수를 늘렸을 때(3개 → 5개). 손가락 수로 고를 수 있는 펜에 한계가 있다는 서술형 답이 1명 있다.
+- C3에서 굵기만 바꿀 때 지금 펜을 유지하는 변형 (3장 H4, 6장 논의).
+- 옮겨 쓰기가 아닌 실제 필기 과제, 왼손잡이(배치 반전).
+
+영어 초안:
+
+> **Future work: a longitudinal study.** To separate an unfamiliarity cost from an intrinsic cost of Count, a within-subject study could compare C1 and C3 over five sessions across eight days, followed by a retention session one week later. Every block would contain the same mix of steps so that block number indexes practice; palm contacts to the right of and below the pen tip would be ignored, and contact size would be logged. The primary outcome would be the C3/C1 time ratio for pen-and-size steps in the final session, tested for non-inferiority with a margin of 1.10. Based on the variability observed here, about 21 participants would give 80% power if the true ratio were 1.0. Per-participant power-law fits would describe learning rates and asymptotes.
+
+**팀이 정할 것:**
+1. Future work를 한 문단으로만 쓸지, 위 표를 줄여 작은 표로 넣을지 (6쪽 제한).
+2. 교수님께 따로 답해야 하는 질문이라면 누가 어떻게 답할지.
+3. 정원준 개인 보고서 Q3(향후 실험 설계)는 이 계획을 더 자세히 쓴다(슬롯 수 3개 vs 5개 비교 포함). 팀 논문과 겹치는 정도를 맞춘다.
