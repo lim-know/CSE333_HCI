@@ -47,6 +47,7 @@
 | 장비 | Galaxy Book4 Pro 360 + S Pen 한 대. 화면 900 × 1440 CSS px, DPR 2 |
 | 브라우저 | Chrome 158 10명, Edge 158 2명(P10·P11). 둘 다 Chromium 158 |
 | 프로토타입 버전 | 12명 모두 build `exp-2026-11-29` (main 병합본). 단계 시간 제한 없음, 손바닥 거르기 꺼짐(`palm_px=0`) |
+| Windows 펜 설정 | "펜을 사용하는 동안 터치 입력 무시" 꺼짐, 쓰는 손 오른쪽. 12/7 사후 확인 ([설정 화면과 정리](device-setup.md#본실험-장비-b의-펜-설정-127-사후-확인)) |
 | 참가자 출신 | 팀원은 참가하지 않았고, 파일럿(팀원 포함) 데이터는 분석에 섞지 않았다. 다만 참가자는 **CSE333 수강생**이라 수업 중 우리 제안 발표에서 기법 구상을 들었을 수 있다. 분석 계획 2장의 기준("작동 방식을 미리 아는 사람은 넣지 않는다")과 어긋날 수 있으므로 리포트에 한계로 적는다. 프로토타입을 실험 전에 직접 써 본 사람은 없는지 진행자 확인이 필요하다 |
 | 로그 점검 | 오류 0건. 주의 268건: 이벤트 시각(`t_event`) 역전 216, 연습 블록 단계표 없음 36(연습은 분석 안 함), pointercancel 14, 완료를 일찍 누른 블록 1, skipped 1 |
 | 설문 | 12명 × 3조건. TLX 6문항(0~10을 ×10), 만족도 5문항(0~10), 선호 순위, 서술형 3문항 |
@@ -277,7 +278,7 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 | 2 | 리포트용 그림 | 포스터 그림은 손글씨 메모가 있어 논문에 맞지 않는다 | `figures.py` (90 × 55 mm, 7 pt, 반복측정 95% CI) | fig1~4. 6쪽에 다 들어가지 않으면 fig1·fig3을 우선 | 정원준 |
 | 3 | 참가자 정보 채우기 | 재현성 (Correctness) | 나이·성별은 동의서·폼에 있는지 확인. 없으면 "수집 안 함"으로 적는다 | 4절 한 문단 | 진행자 확인 필요 |
 | 4 | 설문 보정(P04) 확인 | 데이터 처리 투명성 | 실험 진행 기록과 대조 | 한 줄 | 진행자 확인 필요 |
-| 11 | Windows 터치·손바닥 설정 확인 (12/7 추가) | 한계를 정확히 쓰려고. 장비 체크리스트(`device-setup.md`)에 이 항목이 없었고, `sessions.csv`에도 기록이 없다 | 장비 B에서 Windows 설정 → 블루투스 및 장치 → 펜 및 Windows Ink의 "펜을 사용하는 동안 터치 입력 무시"(비슷한 이름) 상태와, 본실험 뒤 바꾼 적이 있는지 확인. 로그로 본 근거: 펜이 닿아 있는 동안에도 터치가 전달됐고(C1 81, C2 38, C3 48회) 손가락 + 펜 제스처가 675번 작동했으므로, 이 설정은 꺼져 있었을 것이다. 기기 자체의 손바닥 거르기는 로그로 알 수 없다(접촉 크기가 모두 50으로 기록됨) | 한 줄 | 진행자 확인 필요 |
+| 11 | Windows 터치·손바닥 설정 확인 (12/7 추가) | 한계를 정확히 쓰려고. 장비 체크리스트에 이 항목이 없었다 | **12/7 확인함.** 진행자가 장비 B 설정 화면을 확인했다: "펜을 사용하는 동안 터치 입력 무시"는 꺼져 있었고, 실험 전에 따로 바꾸지 않았다. 화면과 다른 펜 설정은 [장비 세팅 문서](device-setup.md#본실험-장비-b의-펜-설정-127-사후-확인)에 정리했다. 로그와도 맞는다(펜이 닿아 있는 동안 터치 전달, 제스처 675번 작동). 기기 자체의 손바닥 거르기는 로그로 알 수 없다(접촉 크기가 모두 50) | 한 줄 | 정원준 |
 | 5 | C3 연습 효과 | 대안 설명: 연습 부족인가 기법 문제인가 (Discussibility) | **12/7 완료** (`supplementary.py`, 숫자는 3장 "보조 — 연습 효과", 그림 `fig5_learning`). 학습 곡선이 아니라 같은 순번 안의 C1 대비 비율로 본다(제시문마다 과제 구성이 달라서). 조건 안 제시문 1~5번째별 전환 시간, 조건마다 순서 위치(첫째·셋째)별 시간. **기술통계와 그림만** (two-way 안 씀) | 그림 1개 또는 문장 | 정원준 |
 | 6 | 오류 원인 쪼개기 | H4 해석: 사람 실수인가 인식기 문제인가 | **(a)(b)는 12/7 완료** (`supplementary.py`, 숫자는 3장 H4). (c)(d)는 남음. (12/6 고침) 사람·인식기로 나누지 않고, 로그로 보이는 사건 종류로 나눈다. (a) 오답 획을 펜이 틀린 것과 굵기만 틀린 것으로 (b) 제스처: 되돌림 / 상태 그대로 / 펜 없는 슬롯 변경 (c) 정답 전에 손이 닿은 채 이전 상태로 그은 획. 구간은 지시부터 첫 정답 획까지이고, C1의 같은 구간을 기준선으로 쓴다 (d) 남으면: C3에서 ARMED에 들어갈 때 닿아 있던 접촉 수와 목표 슬롯 비교. 조건별 합계, 오류를 낸 인원, 참가자별 발생률의 중앙값·범위 (C2 SD가 큼). 예전 정의(펜 `pointerdown`의 `n_touch ≥ 1`, `n_still = 0`)는 C1에서도 75건이라 필기 중 닿은 손을 주로 세므로 쓰지 않는다 | 표 1개 | 정원준 ((c) 12/9) |
 | 7 | 동등성·비열등성의 정밀도 | n = 12의 검정력 문제 (피드백 Correctness) | **12/6 완료** (`supplementary.py`, 숫자는 3장). H1·H2 쌍별 시간 비율의 95% 구간(Holm 보정 전), C2/C3의 90% 구간(TOST와 같은 구간), C3 − C1 오차 차이의 단측 95% 상한 | 문장 | 정원준 |
@@ -332,7 +333,7 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 - 짧은 연습(조건당 연습 1 + 본과제 5)과 큰 순서 효과.
 - n = 12: H2 동등성을 보이지 못한 것은 검정력 문제일 수 있다.
 - 임계값 민감도를 보지 않았고, 파일럿 뒤 인식기를 바꾸지 않았다.
-- **손바닥 접촉:** 프로토타입은 손바닥을 거르지 않았다(`palm_px=0`). 인식기는 화면에 닿아 있는 접촉을 모두 손가락으로 세므로, 쉬고 있는 손바닥이 손가락 수에 들어갈 수 있다. 대략 세어 보면 C3에서 인식된 제스처의 약 25%, C2의 약 9%에서 펜 오른쪽(손바닥 쪽)에 접촉이 같이 있었다(12/7 임시 집계, #6 (c)·(d')에서 다시 셈). Windows 설정은 기록이 없어 확인 중이다(5장 11번).
+- **손바닥 접촉:** 프로토타입은 손바닥을 거르지 않았다(`palm_px=0`). 인식기는 화면에 닿아 있는 접촉을 모두 손가락으로 세므로, 쉬고 있는 손바닥이 손가락 수에 들어갈 수 있다. 대략 세어 보면 C3에서 인식된 제스처의 약 25%, C2의 약 9%에서 펜 오른쪽(손바닥 쪽)에 접촉이 같이 있었다(12/7 임시 집계, #6 (c)·(d')에서 다시 셈). Windows의 "펜을 사용하는 동안 터치 입력 무시"도 꺼져 있었다(12/7 사후 확인, 5장 11번). 이 설정은 켜면 C2·C3 제스처가 작동하지 않으므로 끌 수밖에 없지만, 그 결과 운영체제와 프로토타입 어느 쪽에서도 손바닥을 거르지 않았다. 실험 전에 이 설정을 체크리스트에 넣지 않았다는 점도 함께 적는다.
 - 로그만으로는 사람 실수와 인식기 문제를 구분할 수 없다.
 - 요구 특성: 참가자가 같은 수업 수강생이다 (5장 피드백 연결).
 - 결론의 범위: 기기 한 대, 옮겨 쓰기 과제, 오른손잡이·한국어 사용자.
@@ -361,7 +362,7 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 
 > **Discussion: the cost of Count in size-only changes.** In C3, adjusting only the size still required placing as many fingers as the current pen's slot number. Size-only steps were where C3 was slowest relative to C1 (4.22 s vs. 3.07 s) and where most of its wrong-pen errors occurred (11 of 18 steps), which suggests keeping the current pen during Tune regardless of finger count.
 
-> **Palm contacts (limitation, draft).** The prototype did not filter palm contacts, and the recognizer counted every resting contact toward the finger count, so a resting writing hand could be counted as a finger. [Windows pen/touch setting: to be confirmed.] Contact size was not reported by the device, so palm and finger contacts could not be separated by size; we separated them by position relative to the pen tip.
+> **Palm contacts (limitation, draft).** The prototype did not filter palm contacts, and the recognizer counted every resting contact toward the finger count, so a resting writing hand could be counted as a finger. Windows's option to ignore touch input while using the pen was off (checked after the study); it must be off for the bimanual techniques to work, so palm contacts were filtered neither by the operating system nor by the prototype. Contact size was not reported by the device, so palm and finger contacts could not be separated by size; we separated them by position relative to the pen tip.
 
 ## 7. 자료 위치
 
