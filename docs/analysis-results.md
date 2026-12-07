@@ -568,7 +568,7 @@ cd analysis
 
 - 팀 논문에는 주제별 인원만 쓴다. 인용은 개인 보고서에서만 쓴다(5장 9번).
 - 균형을 위해 반대쪽도 쓴다: C3를 1위로 꼽은 사람이 3명이고, 손을 옮기지 않아 편하다는 답도 4명이다.
-- 분류는 한 사람이 했다. 다른 팀원 한 명이 원문과 대조해 주면 "두 사람이 확인했다"고 쓸 수 있다(**팀 요청**).
+- 분류와 원문 대조는 정원준이 혼자 한다(12/7 결정). 리포트에는 "저자 한 명이 분류했다"고 그대로 쓰고, 인원 수는 참고용 기술로만 쓴다.
 
 ### 9.5 Future work냐 장기 연구 계획이냐 (피드백 5, 팀 결정 필요)
 
@@ -599,6 +599,6 @@ cd analysis
 > **Future work: a longitudinal study.** To separate an unfamiliarity cost from an intrinsic cost of Count, a within-subject study could compare C1 and C3 over five sessions across eight days, followed by a retention session one week later. Every block would contain the same mix of steps so that block number indexes practice; palm contacts to the right of and below the pen tip would be ignored, and contact size would be logged. The primary outcome would be the C3/C1 time ratio for pen-and-size steps in the final session, tested for non-inferiority with a margin of 1.10. Based on the variability observed here, about 21 participants would give 80% power if the true ratio were 1.0. Per-participant power-law fits would describe learning rates and asymptotes.
 
 **팀이 정할 것:**
-1. Future work를 한 문단으로만 쓸지, 위 표를 줄여 작은 표로 넣을지 (6쪽 제한).
+1. Future work를 한 문단으로만 쓸지, 위 표를 줄여 작은 표로 넣을지 (6쪽 제한). **따로 정하지 않으면 기본안은 위 영어 문단 하나다.** 표는 쪽수가 남을 때만 넣는다.
 2. 교수님께 따로 답해야 하는 질문이라면 누가 어떻게 답할지.
 3. 정원준 개인 보고서 Q3(향후 실험 설계)는 이 계획을 더 자세히 쓴다(슬롯 수 3개 vs 5개 비교 포함). 팀 논문과 겹치는 정도를 맞춘다.
