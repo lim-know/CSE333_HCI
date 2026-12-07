@@ -127,5 +127,204 @@ class ContrastIntervalTest(unittest.TestCase):
         self.assertTrue((table["n"] == 4).all())
 
 
+# ---------- #6 (a)(b) 오류 쪼개기 ----------
+
+ERROR_COUNTS = ["n_wrong_slot", "n_wrong_size", "n_gesture_used", "n_gesture_reverted", "n_gesture_unchanged",
+                "n_penless_slot_change"]
+
+
+def count_frame(n_participants: int = 4, steps_per_cell: int = 3) -> pd.DataFrame:
+    """가짜 단계 표 (오류용). 처음엔 오류 0, 펜 다운 100. 테스트마다 필요한 칸만 바꾼다."""
+    rows = []
+    for p in PARTICIPANTS[:n_participants]:
+        for cond in ("C1", "C2", "C3"):
+            for step in range(steps_per_cell):
+                rows.append({"participant": p, "condition": cond, "step_id": step, "step_type": "size_only",
+                             "outcome": "completed", "n_pen_downs": 100, **dict.fromkeys(ERROR_COUNTS, 0)})
+    frame = pd.DataFrame(rows)
+    frame["n_wrong_strokes"] = 0
+    return frame
+
+
+def set_counts(frame: pd.DataFrame, participant: str, condition: str, step: int, **counts) -> None:
+    """한 단계의 개수를 바꾼다. 오답 획 전체는 펜 + 굵기의 합으로 맞춘다 (build_steps 와 같은 관계)."""
+    at = (frame["participant"] == participant) & (frame["condition"] == condition) & (frame["step_id"] == step)
+    for column, value in counts.items():
+        frame.loc[at, column] = value
+    frame.loc[at, "n_wrong_strokes"] = frame.loc[at, "n_wrong_slot"] + frame.loc[at, "n_wrong_size"]
+
+
+def breakdown_row(table: pd.DataFrame, label_start: str, condition: str) -> pd.Series:
+    rows = table[table["measure"].str.startswith(label_start) & (table["condition"] == condition)]
+    assert len(rows) == 1, (label_start, condition, len(rows))
+    return rows.iloc[0]
+
+
+class ErrorBreakdownTest(unittest.TestCase):
+    def test_strokes_and_steps_count_one_slip_differently(self):
+        """한 단계에서 틀린 펜으로 획 20개를 그으면: 획은 20, 단계는 1. 한 사람이 전부 냈으니 몫은 1."""
+        frame = count_frame()
+        set_counts(frame, "P01", "C2", 0, n_wrong_slot=20)
+        table = sup.error_breakdown(frame)
+        strokes = breakdown_row(table, "오답 획: 펜이 틀림", "C2")
+        steps = breakdown_row(table, "펜이 틀린 획이 있었던 단계", "C2")
+        self.assertEqual(strokes["total"], 20)
+        self.assertEqual(steps["total"], 1)
+        self.assertEqual(strokes["participants_with_any"], 1)
+        self.assertEqual(strokes["top1_share"], 1.0)
+        self.assertEqual(strokes["median"], 0)
+        self.assertEqual(strokes["max"], 20)
+        # 오류가 하나도 없는 조건은 몫을 비운다 (0으로 나누지 않음)
+        self.assertTrue(np.isnan(breakdown_row(table, "오답 획: 펜이 틀림", "C1")["top1_share"]))
+
+    def test_spread_across_participants(self):
+        """참가자별 값 [2, 4, 6, 0] → 합계 12, 낸 사람 3, 중앙값 3, 범위 0~6, 가장 많은 사람 몫 0.5."""
+        frame = count_frame()
+        for p, n in zip(PARTICIPANTS[:4], (2, 4, 6, 0)):
+            if n:
+                set_counts(frame, p, "C3", 1, n_gesture_unchanged=n)
+        row = breakdown_row(sup.error_breakdown(frame), "제스처: 펜을 댔지만", "C3")
+        self.assertEqual((row["total"], row["participants_with_any"], row["median"], row["min"], row["max"]),
+                         (12, 3, 3, 0, 6))
+        self.assertAlmostEqual(row["top1_share"], 0.5)
+        self.assertEqual(row["n_participants"], 4)
+
+    def test_rate_rows_match_h4(self):
+        """H4 지표 줄은 stats.error_cells 의 참가자별 값과 같다 (같은 단계, 같은 분모)."""
+        frame = count_frame()
+        set_counts(frame, "P01", "C3", 0, n_wrong_size=3)
+        set_counts(frame, "P02", "C3", 2, n_gesture_reverted=2)
+        table = sup.error_breakdown(frame)
+        row = breakdown_row(table, "H4 지표", "C3")
+        cells = stats.error_cells(frame)
+        expected = cells.loc[cells["condition"] == "C3", "errors_per_100"]
+        self.assertAlmostEqual(row["median"], expected.median())
+        self.assertAlmostEqual(row["max"], expected.max())       # 3 / 300 × 100 = 1.0
+        self.assertAlmostEqual(row["max"], 1.0)
+        self.assertEqual(row["participants_with_any"], 2)
+        self.assertTrue(np.isnan(row["total"]))
+
+    def test_not_reached_steps_are_left_out_like_h4(self):
+        """지시가 나오지 않은 단계는 H4 처럼 뺀다. timeout 단계는 넣는다."""
+        frame = count_frame()
+        set_counts(frame, "P01", "C2", 0, n_wrong_size=5)
+        set_counts(frame, "P02", "C2", 0, n_wrong_size=7)
+        frame.loc[(frame["participant"] == "P01") & (frame["step_id"] == 0), "outcome"] = "not_reached"
+        frame.loc[(frame["participant"] == "P02") & (frame["step_id"] == 0), "outcome"] = "timeout"
+        row = breakdown_row(sup.error_breakdown(frame), "오답 획: 펜은 맞고", "C2")
+        self.assertEqual(row["total"], 7)
+
+    def test_by_step_type_adds_up(self):
+        """단계 종류별 표의 합은 조건 전체 합계와 같다."""
+        frame = count_frame()
+        frame.loc[frame["step_id"] == 2, "step_type"] = "switch_size"
+        set_counts(frame, "P01", "C3", 0, n_wrong_slot=4)
+        set_counts(frame, "P03", "C3", 2, n_wrong_slot=1, n_gesture_unchanged=2)
+        by_type = sup.errors_by_step_type(frame)
+        c3 = by_type[by_type["condition"] == "C3"].set_index("step_type")
+        self.assertEqual(c3.loc["size_only", "n_wrong_slot"], 4)
+        self.assertEqual(c3.loc["switch_size", "n_wrong_slot"], 1)
+        self.assertEqual(c3["step_wrong_slot"].sum(), 2)
+        self.assertEqual(c3["n_steps"].sum(), 4 * 3)
+        total = breakdown_row(sup.error_breakdown(frame), "오답 획: 펜이 틀림", "C3")["total"]
+        self.assertEqual(c3["n_wrong_slot"].sum(), total)
+
+    def test_sample_totals_match_h4_components(self):
+        """가짜 데이터 전체에서: 합계가 stats.h4 의 components 표와 같고, 펜 없는 되돌림 ⊂ 되돌림."""
+        prepared = sup.load_prepared(SAMPLE)
+        table = sup.error_breakdown(prepared)
+        components = stats.h4(prepared)["components"]
+        for label, column in (("오답 획 (전체)", "n_wrong_strokes"), ("제스처: 상태가 바뀐 뒤", "n_gesture_reverted"),
+                              ("제스처: 펜을 댔지만", "n_gesture_unchanged")):
+            for cond in ("C1", "C2", "C3"):
+                self.assertEqual(breakdown_row(table, label, cond)["total"], components.loc[cond, column])
+        steps = sup.error_steps(prepared)
+        self.assertTrue((steps["n_penless_slot_change"] <= steps["n_gesture_reverted"]).all())
+        self.assertTrue((steps["n_wrong_strokes"] == steps["n_wrong_slot"] + steps["n_wrong_size"]).all())
+
+
+# ---------- #10 시작점 민감도 ----------
+
+def start_frame(prim_c1, prim_c2, prim_c3, gap_ms) -> pd.DataFrame:
+    """가짜 단계 표 (시작점용). prim_* 는 본래 지표 시간(ms), gap_ms 는 지시 → 시작점 간격(모든 칸 같음)."""
+    rows = []
+    for step_type in ("switch_size", "size_only"):
+        for i, p in enumerate(PARTICIPANTS[:len(prim_c1)]):
+            for cond, values in (("C1", prim_c1), ("C2", prim_c2), ("C3", prim_c3)):
+                t_cue = 1000.0
+                t_prev = t_cue + gap_ms
+                rows.append({"participant": p, "condition": cond, "step_type": step_type, "task_type": "word",
+                             "used_for_time": True, "log_t": float(np.log(values[i])),
+                             "t_cue": t_cue, "t_prev_ink_end": t_prev,
+                             "time_cue_to_correct": float(values[i]) + gap_ms})
+    return pd.DataFrame(rows)
+
+
+class StartPointTest(unittest.TestCase):
+    def rows(self, table, measure_start, hypothesis="H1"):
+        part = table[table["measure"].str.startswith(measure_start) & (table["hypothesis"] == hypothesis)]
+        return part.set_index("contrast")
+
+    def test_zero_gap_gives_the_same_ratios(self):
+        """시작점이 지시와 같으면(간격 0) 두 지표의 비율이 같다."""
+        rng = np.random.default_rng(6)
+        c1 = rng.uniform(2000, 5000, 12)
+        table = sup.start_point_sensitivity(start_frame(c1, c1 * 1.4, c1 * 1.1, 0.0))
+        primary, cue = self.rows(table, "시간 비율: 본래"), self.rows(table, "시간 비율: 지시")
+        for contrast in ("C2/C1", "C3/C1", "C3/C2"):
+            self.assertAlmostEqual(primary.loc[contrast, "estimate"], cue.loc[contrast, "estimate"], places=10)
+        self.assertAlmostEqual(self.rows(table, "지시 → 시작점").loc["C2−C1", "estimate"], 0)
+
+    def test_added_writing_time_pulls_ratios_toward_one(self):
+        """모든 조건에 같은 간격(본문 이어 쓰기)이 더해지면 비율이 1 쪽으로 줄어든다 (방향은 그대로)."""
+        rng = np.random.default_rng(7)
+        c1 = rng.uniform(2000, 5000, 12)
+        table = sup.start_point_sensitivity(start_frame(c1, c1 * 1.4, c1 * 1.1, 10000.0))
+        primary, cue = self.rows(table, "시간 비율: 본래"), self.rows(table, "시간 비율: 지시")
+        self.assertAlmostEqual(primary.loc["C2/C1", "estimate"], 1.4, places=6)
+        self.assertGreater(cue.loc["C2/C1", "estimate"], 1)
+        self.assertLess(cue.loc["C2/C1", "estimate"], 1.4)
+
+    def test_hidden_failed_attempt_shows_up_in_cue_measure(self):
+        """C3 에서만 시작점이 2초 밀렸다면(실패한 시도가 빠짐), 지시 기준 C3/C1 이 본래 지표보다 커진다."""
+        rng = np.random.default_rng(8)
+        c1 = rng.uniform(2000, 5000, 12)
+        frame = start_frame(c1, c1, c1, 0.0)
+        c3 = frame["condition"] == "C3"
+        frame.loc[c3, "t_prev_ink_end"] += 2000
+        frame.loc[c3, "time_cue_to_correct"] += 2000
+        table = sup.start_point_sensitivity(frame)
+        self.assertAlmostEqual(self.rows(table, "시간 비율: 본래").loc["C3/C1", "estimate"], 1, places=6)
+        self.assertGreater(self.rows(table, "시간 비율: 지시").loc["C3/C1", "estimate"], 1.3)
+        self.assertAlmostEqual(self.rows(table, "지시 → 시작점").loc["C3−C1", "estimate"], 2.0)
+
+    def test_steps_outside_the_main_analysis_are_ignored(self):
+        """주 분석에서 뺀 단계(이상치 등)는 지시 기준에서도 뺀다: 그 단계 값을 아무리 바꿔도 결과가 같다."""
+        rng = np.random.default_rng(9)
+        c1 = rng.uniform(2000, 5000, 12)
+        frame = start_frame(c1, c1 * 1.4, c1 * 1.1, 3000.0)
+        extra = frame.iloc[[0]].assign(used_for_time=False, time_cue_to_correct=999999.0, t_prev_ink_end=999999.0)
+        before = sup.start_point_sensitivity(frame)
+        after = sup.start_point_sensitivity(pd.concat([frame, extra], ignore_index=True))
+        pd.testing.assert_frame_equal(before, after)
+
+    def test_missing_cue_time_stops_instead_of_using_fewer_steps(self):
+        """주 분석 단계인데 지시 기준 시간이 없으면, 조용히 단계 수를 줄이지 않고 멈춘다."""
+        frame = start_frame([3000] * 4, [3000] * 4, [3000] * 4, 0.0)
+        frame.loc[0, "time_cue_to_correct"] = np.nan
+        with self.assertRaises(ValueError):
+            sup.start_point_sensitivity(frame)
+
+    def test_runs_on_sample(self):
+        table = sup.start_point_sensitivity(sup.load_prepared(SAMPLE))
+        self.assertEqual(len(table), 2 * 9)
+        self.assertEqual(table["hypothesis"].tolist(), ["H1"] * 9 + ["H2"] * 9)
+        # 본래 지표 줄은 #7 표의 H1 세 쌍과 같은 값이다
+        primary = table[table["measure"].str.startswith("시간 비율: 본래") & (table["hypothesis"] == "H1")]
+        contrast = sup.contrast_intervals(sup.load_prepared(SAMPLE))
+        np.testing.assert_allclose(primary["estimate"].to_numpy(),
+                                   contrast[contrast["hypothesis"] == "H1"]["estimate"].to_numpy())
+
+
 if __name__ == "__main__":
     unittest.main()
