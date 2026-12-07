@@ -68,7 +68,7 @@ cd analysis
 | `analyze.py` | 점검 → 단계 표 → 제외 규칙 → H1~H5 → 표를 `analysis/output/`에 저장 |
 | `figures.py` | 리포트 그림 4개 (분석 계획 8장). 검정과 같은 값으로 그린다. 12/7 데모데이 피드백으로 참가자 선을 없앴다. 시간은 기하평균 + 반복측정 68%·95% CI + ±1 SD, 오류·TLX·성공률은 중앙값 + IQR, far-out 값 표시. `analysis/output/figures/`에 PNG·SVG·CSV. 참가자 번호 없는 PNG는 `docs/figures/`에도 둔다 |
 | `poster_figs.py` | 제출한 포스터 Results 칸의 그래프 4개. figures.py와 같은 값에 빨간 펜 메모를 더한 225×100 pt 그림. `analysis/output/poster_figs/`에 SVG·PNG |
-| `supplementary.py` | 최종 리포트용 보조 분석 (탐색적, 새 p값 없음). 조건 차이의 신뢰구간(#7), 오류 쪼개기(#6 a·b), 시작점 민감도(#10), 연습 효과 표와 그림(#5), 터치 위치로 본 실패한 시도·쓰는 손 접촉(#6 c·d'). 번호는 `docs/analysis-results.md` 5장. `analysis/output/보조_*.csv`, 그림은 `analysis/output/figures/fig5_learning.*` |
+| `supplementary.py` | 최종 리포트용 보조 분석 (탐색적, 새 p값 없음). 조건 차이의 신뢰구간(#7), 오류 쪼개기(#6 a·b), 시작점 민감도(#10), 연습 효과 표와 그림(#5), 터치 위치로 본 실패한 시도·쓰는 손 접촉(#6 c·d'), 계획한 검정 요약표와 민감도(#12: 이상치 포함, 앞선 본문 획 없는 단계 제외, far-out 참가자 제외). 번호는 `docs/analysis-results.md` 5장. `analysis/output/보조_*.csv`, 그림은 `analysis/output/figures/fig5_learning.*` |
 | `replay_thresholds.py` | 정지 임계값과 손→펜 간격을 바꿔 재계산 (`--still 12 120 --window 500 1000`). 손가락이 움직였을 때 처리하는 규칙이 프로토타입과 달라서(프로토타입은 기준점을 옮기고 시간을 다시 잼) 최종 리포트에는 쓰지 않는다 (12/6) |
 | `make_sample_data.py` | 테스트용 가짜 데이터 생성 |
 

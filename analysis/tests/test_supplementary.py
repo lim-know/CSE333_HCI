@@ -520,5 +520,60 @@ class HandPositionTest(unittest.TestCase):
         self.assertTrue((parts <= totals["제스처 (전체, 쉬기 포함)"]).all())
 
 
+class HypothesisSummaryTest(unittest.TestCase):
+    """#12 검정 요약표: stats.py 검정 값을 그대로 옮기는지, 민감도가 해당 가설에만 붙는지."""
+
+    @classmethod
+    def setUpClass(cls):
+        _, cls.prepared, cls.questionnaire = sup.load_everything(SAMPLE)
+        cls.table = sup.hypothesis_summary(cls.prepared, cls.questionnaire)
+
+    def test_with_outliers_uses_every_timed_step(self):
+        frame = pd.DataFrame({"time_ok": [True, True, False], "is_outlier": [False, True, False],
+                              "used_for_time": [True, False, False]})
+        self.assertEqual(sup.with_outliers(frame)["used_for_time"].tolist(), [True, True, False])
+
+    def test_main_p_values_are_the_planned_tests(self):
+        rows = self.table.set_index(["hypothesis", "test", "contrast"])
+        h1 = stats.h1(self.prepared)
+        self.assertAlmostEqual(rows.loc[("H1", "RM-ANOVA", "전체"), "p"], h1["anova"]["p_unc"].iloc[0])
+        h4 = stats.h4(self.prepared)
+        self.assertAlmostEqual(rows.loc[("H4", "Friedman", "전체"), "p"], h4["friedman"]["p_unc"].iloc[0])
+        c13 = h4["pairs_np"].query("A == 'C1' and B == 'C3'")["p_corr"].iloc[0]
+        self.assertAlmostEqual(rows.loc[("H4", "Wilcoxon", "C1–C3"), "p"], c13)
+
+    def test_every_planned_test_is_listed(self):
+        # 유의한 것만 고르지 않는다: 계획한 검정이 결과와 상관없이 모두 한 줄씩 있어야 한다
+        counts = self.table.groupby("hypothesis").size().to_dict()
+        self.assertEqual(counts["H1"], 8)   # ANOVA, Friedman, t 3쌍, Wilcoxon 3쌍
+        self.assertEqual(counts["H2"], 8)   # ANOVA, Friedman, t 2쌍, TOST, Wilcoxon 3쌍
+        self.assertEqual(counts["H3"], 2)
+        self.assertEqual(counts["H4"], 4)
+        if len(self.questionnaire):
+            self.assertEqual(counts["H5"], 8)
+
+    def test_time_sensitivities_only_on_time_rows(self):
+        time_rows = self.table["metric"].isin(sup.TIME_METRICS)
+        for column in ("p_with_outliers", "p_no_fallback"):
+            self.assertTrue(self.table.loc[~time_rows, column].isna().all(), column)
+            self.assertTrue(self.table.loc[time_rows, column].notna().all(), column)
+
+    def test_consistent_compares_significance_and_stays_blank_without_checks(self):
+        table = self.table
+        checked = table[[f"p_{s}" for s in sup.SENSITIVITIES]].notna().any(axis=1)
+        self.assertTrue(table.loc[~checked, "consistent"].isna().all())
+        for _, row in table[checked].iterrows():
+            others = [row[f"p_{s}"] for s in sup.SENSITIVITIES if pd.notna(row[f"p_{s}"])]
+            expected = all((p < sup.ALPHA) == (row["p"] < sup.ALPHA) for p in others)
+            self.assertEqual(bool(row["consistent"]), expected)
+
+    def test_far_out_participants_are_found_per_metric(self):
+        wide = pd.DataFrame({"C1": [0.1, 0.2, 0.3, 0.2, 0.25, 0.15],
+                             "C2": [0.3, 0.4, 0.35, 12.0, 0.45, 0.5],
+                             "C3": [0.5, 0.6, 0.55, 0.65, 0.7, 0.6]},
+                            index=["P01", "P02", "P03", "P04", "P05", "P06"])
+        self.assertEqual(sup.far_out_participants(wide), ["P04"])
+
+
 if __name__ == "__main__":
     unittest.main()

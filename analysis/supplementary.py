@@ -13,6 +13,9 @@
 - #5 학습: 조건 안 제시문 순번·세션 안 조건 위치별 전환 시간 표와 그림 (learning_table, fig_learning)
 - #6 (c)(d') 손 위치: 정답 전 왼손이 닿은 채 그은 이전 상태 획(실패한 시도 후보)과, 제스처 때 오른손(쓰는 손) 접촉
   (hand_stroke_breakdown, gesture_contact_breakdown)
+- #12 검정 요약표: 계획한 H1~H5 검정 전부 + 민감도 세 가지(이상치 포함, 앞선 본문 획 없는 단계 제외,
+  far-out 참가자 제외)의 p 와 결론이 같은지 (hypothesis_summary). 같은 검정을 데이터만 바꿔 다시 돌린 것이고,
+  새 검정은 더하지 않는다
 """
 from __future__ import annotations
 
@@ -22,6 +25,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pingouin as pg
 from scipy import stats as sps
 
 import figures   # 그림 색·글꼴·크기 규칙을 리포트 그림(fig1~4)과 맞추려고 가져온다
@@ -34,20 +38,28 @@ from validate_log import validate
 
 # ---------- 공통: analyze.py 와 같은 단계 표 ----------
 
-def load_all(root: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """analyze.py 와 같은 순서로 본과제 단계 표를 만든다. (원시 이벤트, 단계 표)를 돌려준다.
+def load_everything(root: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """analyze.py 와 같은 순서로 준비한다. (원시 이벤트, 단계 표, 설문 표)를 돌려준다.
 
     순서: 로그 점검 → 단계 표(build_steps) → 제외·이상치 표시(stats.prepare) → 25% 규칙으로 참가자 제외.
     가설 검정과 같은 단계, 같은 참가자를 써야 여기서 낸 구간이 검정 결과와 맞는다.
-    원시 이벤트는 손 위치 분석(#6 c·d')에만 쓴다 (단계 표에는 터치 위치가 없어서).
+    원시 이벤트는 손 위치 분석(#6 c·d')에만, 설문 표는 검정 요약표(#12)의 H5 에만 쓴다.
     """
     data = load_dataset(root)
     errors, _ = validate(data)
     if errors:
         raise SystemExit(f"로그 점검 오류 {len(errors)}건. validate_log.py 로 먼저 확인한다.")
     prepared = stats.prepare(build_steps(data.events, data.scripts, data.sessions))
-    drop = stats.participants_to_drop(prepared)
-    return data.events, prepared[~prepared["participant"].isin(drop["participant"])]
+    dropped = set(stats.participants_to_drop(prepared)["participant"])
+    questionnaire = data.questionnaire[~data.questionnaire["participant"].isin(dropped)] \
+        if len(data.questionnaire) else data.questionnaire
+    return data.events, prepared[~prepared["participant"].isin(dropped)], questionnaire
+
+
+def load_all(root: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(원시 이벤트, 단계 표). 설문이 필요 없을 때 (load_everything 의 앞 두 값)."""
+    events, prepared, _ = load_everything(root)
+    return events, prepared
 
 
 def load_prepared(root: str) -> pd.DataFrame:
@@ -813,10 +825,226 @@ def gesture_contact_breakdown(events: pd.DataFrame, prepared: pd.DataFrame) -> t
 
 # ---------- 실행 ----------
 
+# ---------- #12 검정 요약표와 민감도 (12/7 데모데이 피드백 후속) ----------
+#
+# 왜 하는가: 계획한 검정(H1~H5)을 표 하나로 모아 리포트 결과 표로 쓰고, 결론이 분석 선택에 따라
+# 바뀌는지를 옆 열에 같이 적는다. "의미 있는 결과"는 p 하나가 아니라 민감도에서도 버티는지로 본다.
+#
+# 지키는 것:
+# - 유의한 것만 고르지 않는다. 계획한 검정은 결과와 상관없이 모두 넣는다.
+# - 새 검정을 더하지 않는다. stats.h1~h5 를 그대로 다시 부르고, 넣는 데이터만 바꾼다.
+#   (예외: Wilcoxon 효과크기로 순위 이연 상관 r_rb 를 같이 적는다. pingouin 쌍 비교 표의 hedges g 는
+#    순위 검정에 맞지 않아서다. p값은 stats 출력 그대로다.)
+# - 주 결과는 계획한 분석이다. 민감도 결과가 더 좋게 나와도 주 결과로 바꾸지 않는다.
+#
+# 민감도 세 가지 (값이 없는 칸 = 그 가설에는 해당하지 않음):
+# - with_outliers: 단계 이상치(중앙값 ± 3 MAD)를 빼지 않고 시간을 분석한다. H1·H2 만 해당한다
+#   (이상치 규칙은 시간에만 쓴다). 제외 규칙 때문에 결과가 생긴 게 아닌지 본다.
+#   참고: 이상치는 참가자 × 조건 × 단계 종류 × 과제 종류 묶음 안에서 판정하는데, 펜+굵기 단계는 묶음마다 1~2개다.
+#   값이 2개면 둘 다 중앙값에서 MAD 만큼 떨어져 있어 3 MAD 밖으로 나갈 수 없고, 1개면 MAD 가 0 이라 판정하지 않는다.
+#   그래서 실제 데이터에서 H1 은 빠진 단계가 없어 이 민감도의 p 가 주 분석과 같다.
+# - no_fallback: 앞선 본문 획이 없는 단계를 뺀다. 분석 계획 6장에 정한 민감도로, analyze.py 의 민감도_* 와 같다. H1·H2.
+# - no_far_out: 그 검정에 쓴 참가자 × 조건 값에서 Tukey far-out(figures.far_out) 인 참가자를 뺀다.
+#   데이터를 본 뒤 정한 사후 점검이다(결과 문서 9.2). far-out 이 없는 지표는 빈칸.
+# consistent: 값이 있는 민감도 모두에서 "p < .05 인가"가 주 분석과 같으면 True.
+
+ALPHA = 0.05
+SENSITIVITIES = ["with_outliers", "no_fallback", "no_far_out"]
+TIME_METRICS = {"H1 time", "H2 time"}   # with_outliers·no_fallback 이 바꾸는 지표
+SUMMARY_COLUMNS = ["hypothesis", "role", "metric", "test", "contrast", "n", "stat_label", "statistic", "p", "p_kind",
+                   "effect_name", "effect", "estimate_name", "estimate", "ci_low", "ci_high",
+                   *[f"p_{s}" for s in SENSITIVITIES], "n_no_far_out", "consistent", "note"]
+
+
+def with_outliers(prepared: pd.DataFrame) -> pd.DataFrame:
+    """민감도: 단계 이상치를 빼지 않는다. 시간을 잴 수 있는 단계(time_ok)는 모두 시간 분석에 쓴다."""
+    out = prepared.copy()
+    out["used_for_time"] = out["time_ok"]
+    return out
+
+
+def _row(hypothesis: str, role: str, metric: str, test: str, contrast: str, n: int, stat_label: str,
+         statistic: float, p: float, p_kind: str, effect_name: str = "", effect: float = np.nan,
+         estimate_name: str = "", estimate: float = np.nan, ci_low: float = np.nan, ci_high: float = np.nan,
+         note: str = "") -> dict:
+    return {"hypothesis": hypothesis, "role": role, "metric": metric, "test": test, "contrast": contrast, "n": n,
+            "stat_label": stat_label, "statistic": float(statistic), "p": float(p), "p_kind": p_kind,
+            "effect_name": effect_name, "effect": float(effect), "estimate_name": estimate_name,
+            "estimate": float(estimate), "ci_low": float(ci_low), "ci_high": float(ci_high), "note": note}
+
+
+def _anova_rows(hyp: str, metric: str, result: dict, n: int) -> list[dict]:
+    """RM-ANOVA 한 줄. 참가자가 조건 수 이하라 건너뛴 경우(stats._rm_anova 가 문자열을 돌려줌)는 넣지 않는다."""
+    a = result.get("anova")
+    if not isinstance(a, pd.DataFrame):
+        return []
+    a0 = a.iloc[0]
+    note = f"GG 보정 p = {a0['p_GG_corr']:.3f}" if "p_GG_corr" in a0 else ""
+    return [_row(hyp, "주", metric, "RM-ANOVA", "전체", n, f"F({int(a0['ddof1'])}, {int(a0['ddof2'])})",
+                 a0["F"], a0["p_unc"], "p", "η²G", a0["ng2"], note=note)]
+
+
+def _friedman_row(hyp: str, role: str, metric: str, table: pd.DataFrame, n: int) -> dict:
+    f0 = table.iloc[0]
+    return _row(hyp, role, metric, "Friedman", "전체", n, f"χ²({int(f0['ddof1'])})", f0["Q"], f0["p_unc"], "p",
+                "Kendall W", f0["W"])
+
+
+def _wilcoxon_rows(hyp: str, role: str, metric: str, pairs: pd.DataFrame, w: pd.DataFrame, n: int) -> list[dict]:
+    """Wilcoxon 쌍 비교 (Holm). 효과크기 r_rb 는 A − B 가 클수록 양수 (pingouin wilcoxon 의 RBC)."""
+    rows = []
+    for _, t in pairs.iterrows():
+        try:
+            rbc = pg.wilcoxon(w[t["A"]], w[t["B"]])["RBC"].iloc[0]
+        except ValueError:   # 두 조건 값이 모든 사람에서 같으면(예: 오류 0) scipy 가 계산을 거부한다
+            rbc = np.nan
+        rows.append(_row(hyp, role, metric, "Wilcoxon", f"{t['A']}–{t['B']}", n, "W", t["W_val"], t["p_corr"],
+                         "Holm", "r_rb", rbc))
+    return rows
+
+
+def _time_rows(hyp: str, step_type: str, prepared: pd.DataFrame) -> list[dict]:
+    """H1·H2 공통: RM-ANOVA(주) + Friedman(확인) + 쌍 비교. 쌍 비교에는 시간 비율과 95% 구간(보정 전)을 붙인다."""
+    metric = f"{hyp} time"
+    result = stats.h1(prepared) if hyp == "H1" else stats.h2(prepared)
+    w = complete_wide(stats.cell_means(prepared, step_type), "log_t")
+    n = len(w)
+    rows = _anova_rows(hyp, metric, result, n)
+    rows.append(_friedman_row(hyp, "확인", metric, result["friedman"], n))
+
+    def ratio(a: str, b: str, level: float = 0.95) -> dict:
+        iv = paired_interval(w[b], w[a], level)   # 비율 B/A: "B 가 A 의 몇 배 걸렸나"
+        return {"estimate_name": f"{b}/{a} 시간 비율", "estimate": np.exp(iv["estimate"]),
+                "ci_low": np.exp(iv["ci_low"]), "ci_high": np.exp(iv["ci_high"])}
+
+    if hyp == "H1":
+        # 세 쌍 대응 t, Holm 은 세 쌍에 걸쳐 (stats.h1)
+        for _, t in result["pairs"].iterrows():
+            rows.append(_row(hyp, "주", metric, "대응 t", f"{t['A']}–{t['B']}", n, f"t({t['dof']:g})", t["T"],
+                             t["p_corr"], "Holm", "Hedges g", t["hedges"], **ratio(t["A"], t["B"]),
+                             note="비율 구간은 Holm 보정 전 95%"))
+    else:
+        # 계획한 두 쌍(C1–C2, C1–C3)만, Holm 은 두 쌍에 걸쳐 (stats.h2 의 pairs_h2)
+        for _, t in result["pairs_h2"].iterrows():
+            rows.append(_row(hyp, "주", metric, "대응 t", f"{t['A']}–{t['B']}", n, f"t({t['dof']:g})", t["T"],
+                             t["p_holm"], "Holm (계획한 2쌍)", "Hedges g", t["hedges"], **ratio(t["A"], t["B"]),
+                             note="비율 구간은 Holm 보정 전 95%"))
+        tost = result["tost"].iloc[0]
+        rows.append(_row(hyp, "주", metric, "TOST 동등성", "C2–C3", n, "", np.nan, tost["pval"],
+                         "p (작아야 동등)", **ratio("C3", "C2", 0.90), note="90% 구간이 0.80~1.25 안이어야 동등"))
+    rows += _wilcoxon_rows(hyp, "확인", metric, result["pairs_np"], w, n)
+    return rows
+
+
+def _h3_rows(prepared: pd.DataFrame) -> list[dict]:
+    """H3: 비열등성(주, |log2 오차|) + 첫 시도 성공률 Friedman(확인)."""
+    result = stats.h3(prepared)
+    cells = stats.first_attempt_cells(prepared)
+    w_err = complete_wide(cells, "abs_log2_err")
+    w_first = complete_wide(cells, "first_correct")
+    noninf = result["noninferiority"].iloc[0]
+    p_col = "p_val" if "p_val" in noninf.index else "p-val"
+    iv = paired_interval(w_err["C3"], w_err["C1"], 0.90)   # 양측 90% 의 위쪽 끝 = 단측 95% 상한
+    rows = [_row("H3", "주", "H3 error", "비열등성 t (단측)", "C3–C1", len(w_err), f"t({noninf['dof']:g})",
+                 noninf["T"], noninf[p_col], "p (작아야 비열등)", estimate_name="C3 − C1 |log2 오차|",
+                 estimate=iv["estimate"], ci_low=np.nan, ci_high=iv["ci_high"],
+                 note=f"단측 95% 상한, 마진 {stats.NONINF_MARGIN:.3f}"),
+            _friedman_row("H3", "확인", "H3 first", result["friedman_first_correct"], len(w_first))]
+    return rows
+
+
+def _h4_rows(prepared: pd.DataFrame) -> list[dict]:
+    """H4: Friedman + Wilcoxon (둘 다 주 검정, 분석 계획 5장)."""
+    result = stats.h4(prepared)
+    w = complete_wide(stats.error_cells(prepared), "errors_per_100")
+    n = len(w)
+    return [_friedman_row("H4", "주", "H4 errors", result["friedman"], n),
+            *_wilcoxon_rows("H4", "주", "H4 errors", result["pairs_np"], w, n)]
+
+
+def _h5_rows(questionnaire: pd.DataFrame) -> list[dict]:
+    """H5: Raw TLX, 선호 순위 각각 Friedman + Wilcoxon (주). 설문이 없으면 빈 목록."""
+    result = stats.h5(questionnaire)
+    if not result:
+        return []
+    tlx_cells, rank_cells = stats.questionnaire_cells(questionnaire)
+    rows = []
+    for key, metric, cells, dv in (("tlx", "H5 TLX", tlx_cells, "tlx_raw"),
+                                   ("rank", "H5 rank", rank_cells, "preference_rank")):
+        cells = cells.assign(**{dv: pd.to_numeric(cells[dv], errors="coerce")})
+        w = complete_wide(cells, dv)
+        rows.append(_friedman_row("H5", "주", metric, result[key]["friedman"], len(w)))
+        rows += _wilcoxon_rows("H5", "주", metric, result[key]["pairs_np"], w, len(w))
+    return rows
+
+
+def hypothesis_rows(prepared: pd.DataFrame, questionnaire: pd.DataFrame) -> pd.DataFrame:
+    """계획한 검정 전부를 한 줄씩 (주 분석 또는 민감도 데이터 하나에 대해)."""
+    rows = (_time_rows("H1", "switch_size", prepared) + _time_rows("H2", "size_only", prepared)
+            + _h3_rows(prepared) + _h4_rows(prepared) + _h5_rows(questionnaire))
+    return pd.DataFrame(rows)
+
+
+def metric_wides(prepared: pd.DataFrame, questionnaire: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """검정마다 쓰는 참가자 × 조건 값 (far-out 을 찾는 데 쓴다). 키는 hypothesis_rows 의 metric 과 같다."""
+    cells = stats.first_attempt_cells(prepared)
+    wides = {"H1 time": complete_wide(stats.cell_means(prepared, "switch_size"), "log_t"),
+             "H2 time": complete_wide(stats.cell_means(prepared, "size_only"), "log_t"),
+             "H3 error": complete_wide(cells, "abs_log2_err"),
+             "H3 first": complete_wide(cells, "first_correct"),
+             "H4 errors": complete_wide(stats.error_cells(prepared), "errors_per_100")}
+    if len(questionnaire):
+        tlx, rank = stats.questionnaire_cells(questionnaire)
+        wides["H5 TLX"] = complete_wide(tlx, "tlx_raw")
+        wides["H5 rank"] = complete_wide(rank.assign(preference_rank=pd.to_numeric(rank["preference_rank"])),
+                                         "preference_rank")
+    return wides
+
+
+def far_out_participants(wide: pd.DataFrame) -> list[str]:
+    """어느 조건에서든 Tukey far-out 인 참가자 (figures.far_out 과 같은 기준: Q1 − 3 IQR, Q3 + 3 IQR)."""
+    flagged = wide.apply(figures.far_out)
+    return sorted(flagged.index[flagged.any(axis=1)])
+
+
+def hypothesis_summary(prepared: pd.DataFrame, questionnaire: pd.DataFrame) -> pd.DataFrame:
+    """#12 검정 요약표: 주 분석 한 줄마다 민감도 세 가지의 p 를 옆에 붙이고, 결론이 같은지(consistent) 표시한다."""
+    key = ["hypothesis", "metric", "test", "contrast"]
+    main = hypothesis_rows(prepared, questionnaire)
+
+    def p_from(table: pd.DataFrame, metrics: set[str]) -> pd.Series:
+        """다른 데이터로 다시 돌린 표에서 metrics 에 해당하는 줄의 p 만 주 표의 줄 순서대로 가져온다."""
+        part = table[table["metric"].isin(metrics)].set_index(key)["p"]
+        return main.set_index(key).index.map(lambda k: part.get(k, np.nan)).to_numpy(dtype=float)
+
+    main["p_with_outliers"] = p_from(hypothesis_rows(with_outliers(prepared), questionnaire), TIME_METRICS)
+    main["p_no_fallback"] = p_from(hypothesis_rows(stats.without_fallback(prepared), questionnaire), TIME_METRICS)
+
+    # far-out: 지표마다 그 지표에서 걸린 참가자만 빼고 다시 돌린다 (설문 지표면 설문에서, 아니면 단계 표에서 뺀다)
+    main["p_no_far_out"] = np.nan
+    main["n_no_far_out"] = np.nan
+    for metric, wide in metric_wides(prepared, questionnaire).items():
+        drop = far_out_participants(wide)
+        if not drop:
+            continue
+        rerun = hypothesis_rows(prepared[~prepared["participant"].isin(drop)],
+                          questionnaire[~questionnaire["participant"].isin(drop)] if len(questionnaire) else questionnaire)
+        mask = (main["metric"] == metric).to_numpy()
+        main.loc[mask, "p_no_far_out"] = p_from(rerun, {metric})[mask]
+        main.loc[mask, "n_no_far_out"] = len(wide) - len(drop)
+
+    significant = main["p"] < ALPHA
+    sens = main[[f"p_{s}" for s in SENSITIVITIES]]
+    same = sens.lt(ALPHA).eq(significant, axis=0) | sens.isna()
+    # 해당하는 민감도가 하나도 없는 줄(H5 등)은 "같다"가 아니라 "확인 안 함"(빈칸)으로 둔다
+    main["consistent"] = same.all(axis=1).astype("boolean").mask(sens.isna().all(axis=1))
+    return main.reindex(columns=SUMMARY_COLUMNS)
+
+
 def main(root: str, out_dir: str | None = None) -> int:
     out = Path(out_dir) if out_dir else Path(__file__).resolve().parent / "output"
     out.mkdir(parents=True, exist_ok=True)
-    events, prepared = load_all(root)
+    events, prepared, questionnaire = load_everything(root)
     print(f"참가자 {prepared['participant'].nunique()}명, 본과제 {len(prepared)}단계")
     contact_summary, contact_by_kind = gesture_contact_breakdown(events, prepared)
 
@@ -830,6 +1058,8 @@ def main(root: str, out_dir: str | None = None) -> int:
                                     hand_stroke_breakdown(events, prepared)),
         "보조_손위치_제스처접촉.csv": ("#6 (d') 제스처 때 왼손·오른손 접촉", contact_summary),
         "보조_손위치_제스처접촉_결과별.csv": ("#6 (d') 제스처 결과별 접촉 구성 + C3 펜 오답 단계", contact_by_kind),
+        "보조_검정요약.csv": ("#12 검정 요약표 + 민감도 (이상치 포함, 앞선 본문 획 없는 단계 제외, far-out 제외)",
+                           hypothesis_summary(prepared, questionnaire)),
     }
     with pd.option_context("display.width", 200, "display.max_columns", None, "display.max_colwidth", 60):
         for name, (title, table) in tables.items():
