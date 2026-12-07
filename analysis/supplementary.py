@@ -420,13 +420,20 @@ def _log_seconds_axis(ax, low: float, high: float) -> None:
     ax.set_axisbelow(True)
 
 
-def _prompt_panel(ax, cells: pd.DataFrame, condition: str) -> None:
+EMPTY_PROMPT = "#f0f0f0"   # 해당 단계가 없는 제시문 칸의 바탕 (격자보다 옅게)
+
+
+def _prompt_panel(ax, cells: pd.DataFrame, condition: str, empty: list[int]) -> None:
     """한 조건의 제시문 순번 1~5. 회색 = 참가자(같은 사람끼리 이음), 색 = 기하평균.
 
-    값이 없는 순번은 비워 두고 선도 끊는다 (NaN 에서 선이 끊긴다). 그 제시문에 해당 단계가 없거나,
-    그 사람의 단계가 모두 빠진 경우다.
+    값이 없는 순번은 비워 두고 선도 끊는다 (NaN 에서 선이 끊긴다). 이유는 두 가지다.
+    - 그 제시문에 그 종류의 단계가 아예 없다 (empty). 세 세트 모두 같은 순번에 같은 구성이라 설계상 빈 칸이다:
+      펜+굵기 단계는 2~4번째에만, 굵기만 단계는 1·2·4·5번째에만 있다. 이 칸은 회색 바탕으로 칠해 표시한다.
+    - 그 사람의 그 제시문 단계가 이상치 등으로 모두 빠졌다. 이 경우 그 사람의 선만 끊긴다.
     """
     levels = np.arange(1, 6)
+    for level in empty:
+        ax.axvspan(level - 0.4, level + 0.4, color=EMPTY_PROMPT, lw=0, zorder=0)
     own = cells[cells["condition"] == condition]
     wide = own.pivot(index="participant", columns="prompt_index", values="log_t").reindex(columns=levels)
     for _, row in wide.iterrows():
@@ -457,7 +464,8 @@ def _position_panel(ax, cells: pd.DataFrame) -> None:
 def fig_learning(prepared: pd.DataFrame, out: Path, name: str = "fig5_learning") -> list[Path]:
     """#5 그림. 위 줄 H1(펜+굵기), 아래 줄 H2(굵기만). 왼쪽 세 칸은 조건 안 제시문 순번, 오른쪽 칸은 조건 위치.
 
-    값 표(CSV)는 learning_table 과 같은 내용이다. 참가자별 값이 들어간 그림이라 커밋하지 않는다(output/).
+    값 표(CSV)는 learning_table 과 같은 내용이다. 참가자 번호 없이 점·선만 있어서 그림(PNG)은 docs/figures/ 에
+    복사해 커밋한다 (12/7 사용자 결정). 다시 만들면 그 사본도 바꾼다.
     """
     figures._setup_style()
     width, height = (v / 25.4 for v in LEARNING_FIG_MM)
@@ -466,13 +474,15 @@ def fig_learning(prepared: pd.DataFrame, out: Path, name: str = "fig5_learning")
     row_labels = {"H1": "Pen + size steps (H1)\nswitching time (s)", "H2": "Size-only steps (H2)\nswitching time (s)"}
     for r, (hypothesis, step_type) in enumerate(LEARNING_STEPS):
         prompt_cells = learning_cells(prepared, step_type, "prompt_index")
+        # 어느 조건, 어느 참가자에게도 값이 없는 순번 = 그 종류의 단계가 없는 제시문
+        empty = [level for level in range(1, 6) if level not in set(prompt_cells["prompt_index"])]
         position_cells = learning_cells(prepared, step_type, "order_index")
         values = np.exp(pd.concat([prompt_cells["log_t"], position_cells["log_t"]])) / 1000
         # 한 줄 안의 네 칸은 같은 y 범위 (칸끼리 높이를 비교할 수 있게)
         low, high = 0.85 * float(values.min()), 1.15 * float(values.max())
         for c, condition in enumerate(stats.CONDITION_ORDER):
             ax = axes[r, c]
-            _prompt_panel(ax, prompt_cells, condition)
+            _prompt_panel(ax, prompt_cells, condition, empty)
             _log_seconds_axis(ax, low, high)
             if r == 0:   # 조건 이름은 위 줄에만 (아래 줄은 같은 열이라 반복하지 않는다)
                 ax.set_title(figures.TICKS[condition].replace("\n", " "), fontsize=figures.FONT_PT,
@@ -495,7 +505,7 @@ def fig_learning(prepared: pd.DataFrame, out: Path, name: str = "fig5_learning")
             ax.set_xlabel("Position (4 participants each)")
     # suptitle 은 constrained_layout 이 자리를 잡아 줘서 잘리지 않는다 (fig.text 는 잘릴 수 있다)
     fig.suptitle("Gray = participants (lines join the same person); colored = geometric mean. "
-                 "Blank = no such steps in that prompt.", x=0.01, ha="left", color=figures.INK_2,
+                 "Shaded = prompt with no steps of this type (same layout in every passage set).", x=0.01, ha="left", color=figures.INK_2,
                  fontsize=figures.FONT_PT - 1)
     return figures._save(fig, learning_table(prepared).set_index(["hypothesis", "view", "level", "condition"]),
                          out, name)
