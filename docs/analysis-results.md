@@ -5,8 +5,8 @@
 **진행 상태**
 - 끝남: 분석 계획에 정한 검정(H1~H5)과 계획에 있던 보조 분석(순서 효과, 민감도, 시간 나누기). 12/2에 돌렸고, 포스터 숫자가 이것이다.
 - 12/6 추가: 5장 7번(조건 차이의 신뢰구간)을 끝냈다. 코드는 `analysis/supplementary.py`이고, 숫자는 3장 H1~H3에 넣었다.
-- 12/7 추가: 5장 6번 (a)(b)(오류 쪼개기), 10번(시작점 민감도), 5번(학습)을 끝냈다. 같은 파일에 넣었고, 숫자는 3장 H1·H2·H4와 "보조 — 연습 효과"에 넣었다.
-- 아직 안 함: 5장의 나머지 추가 분석(오류 원인 (c)(d), 서술형). 임계값 민감도(8번)는 하지 않기로 했다(5장). 리포트용 Results 문장(6장은 초안)과 그림 배치도 아직이다.
+- 12/7 추가: 5장 6번 (a)(b)(c)(d')(오류 쪼개기, 손 위치), 10번(시작점 민감도), 5번(연습 효과)을 끝냈다. 같은 파일에 넣었고, 숫자는 3장 H1·H2·H4와 "보조 — 연습 효과"에 넣었다.
+- 아직 안 함: 5장의 서술형 분석(9번). 임계값 민감도(8번)는 하지 않기로 했다(5장). 리포트용 Results 문장(6장은 초안)과 그림 배치도 아직이다.
 
 - **방법과 그 이유**는 [분석 계획](analysis-plan.md)에 있다. 이 문서는 **결과, 리포트에 쓸 문장, 앞으로 할 분석, 자료 위치**를 모은 것이다.
 - 최종 리포트 마감은 12/18(금)이다. 팀 논문은 참고문헌을 빼고 6쪽이며, 개인 보고서는 뒤에 붙인다.
@@ -147,10 +147,56 @@
 | 제스처: 펜을 댔지만 상태 그대로 (합계 / 낸 사람, 참가자 범위) | — | 40 / 12 (1~5) | 35 / 8 (0~19) |
 
 - **무엇이 틀렸나:** C3는 펜이 틀린 경우가 많고(18단계, 8명), C2는 굵기만 틀린 경우가 많다(20단계, 9명).
-- **C3에서 펜이 틀린 18단계 중 11단계는 굵기만 바꾸는 단계였다.** C3에서는 굵기만 바꿀 때도 지금 펜에 맞는 손가락 수를 대야 한다. 손가락 수가 틀리거나 다르게 인식되면 펜이 바뀐다. C2는 손가락 하나로 드래그하므로 굵기만 단계에서 펜이 바뀐 적이 없다(0단계). 사람이 잘못 센 것인지 인식기 문제인지는 로그로 가릴 수 없다.
+- **C3에서 펜이 틀린 18단계 중 11단계는 굵기만 바꾸는 단계였다.** C3에서는 굵기만 바꿀 때도 지금 펜에 맞는 손가락 수를 대야 한다. 손가락 수가 틀리거나 다르게 인식되면 펜이 바뀐다. C2는 손가락 하나로 드래그하므로 굵기만 단계에서 펜이 바뀐 적이 없다(0단계). 이 11단계 중 4단계는 쓰는 손이 손가락으로 세어진 경우였고, 7단계는 왼손만 닿아 있었다(아래 "손 위치로 본 오류 원인"). 왼손만인 경우 사람이 잘못 댄 것인지 인식기가 잘못 센 것인지는 가릴 수 없다.
 - **상태 그대로인 제스처**(펜을 댔지만 아무것도 바뀌지 않음, 펜 획 하나가 제스처로 먹혔을 수 있음)는 H4에 넣지 않았다(분석 계획 4.3). C2에서는 12명 모두 1~5번 있었고, 40건 중 29건이 펜만 바꾸는 단계에서 나왔다. C2는 펜을 툴바로 바꾸므로 그 단계에서는 제스처를 쓸 일이 없다. 의도하지 않은 발동이었을 수 있다. C3는 8명이고, 한 사람이 54%를 냈다. 35건 중 27건이 굵기만 단계였다.
 - 펜 없이 슬롯이 바뀐 3건은 C3 되돌림 11건 안에 들어 있다(정의상 그렇다).
 - 단계 종류별 합계는 `analysis/output/보조_오류_단계종류별.csv`에 있다.
+
+**손 위치로 본 오류 원인 (보조, 12/7, `supplementary.py`, 5장 6번 (c)(d'))** — 기술통계만 냈다. 단계와 참가자는 H4와 같다.
+
+손바닥 거르기를 쓰지 않았으므로(프로토타입 `palm_px=0`, Windows 설정도 꺼짐, 2장), 펜을 쥔 오른손(쓰는 손)이 화면에 닿아도 터치로 들어왔다. 인식기는 닿아 있는 접촉을 모두 손가락으로 센다. 접촉 크기는 모든 터치가 같은 값으로 기록돼 쓸 수 없어서, **위치로 손을 갈랐다: 펜 끝보다 왼쪽에 닿은 터치는 왼손(제스처 손가락), 오른쪽은 쓰는 손.** 데이터를 본 뒤 정한 규칙이라 사후 규칙이라고 밝힌다.
+
+| 규칙 확인: 펜을 댈 때 닿아 있던 터치 | 펜 왼쪽 비율 |
+|---|---|
+| C1 (제스처가 없으니 모두 쓰는 손) | 1% |
+| C2에서 인식된 제스처 | 91% |
+| C3에서 인식된 제스처 | 75% |
+
+C3에서 펜 오른쪽이던 터치는 C1의 쓰는 손 접촉과 같은 곳(펜보다 500 px 넘게 아래, 화면 가운데~오른쪽)에 있었다. 규칙이 틀린 게 아니라 실제로 쓰는 손이 닿아 있었다는 뜻이다. 다만 펜이 화면 왼쪽 끝에 있으면 왼손 손가락도 펜 오른쪽이 될 수 있다(드묾).
+
+**(d') 제스처 때 쓰는 손 접촉** (손가락 수가 정해진 순간, C3는 슬롯이 정해진 순간 기준)
+
+| | C2 | C3 |
+|---|---|---|
+| 제스처 (쉬기 포함) | 391 | 476 |
+| 왼손 접촉만 | 348 | 351 |
+| 왼손 + 쓰는 손 | 3 | 12 |
+| 쓰는 손만 (왼손 없음) | 40 (10명) | 112 (10명, 한 사람이 54%) |
+| 쓰는 손이 손가락 수에 들어감 (슬롯 = 왼손 + 쓰는 손 접촉 수) | — | **123 (26%, 11명, 한 사람이 51%)** |
+
+- C3에서 쓰는 손이 손가락으로 세어진 제스처를 결과별로 보면: 되돌림 11건 중 **9건**, 상태 그대로 35건 중 23건, 쉬기 96건 중 47건, 정상 사용 334건 중 44건이다.
+- C2에서는 쓰는 손만으로 시작된 제스처가 되돌림 3건 중 2건, 상태 그대로 40건 중 5건이었다. C2는 손가락 수로 펜을 고르지 않으므로 펜이 바뀌지는 않는다.
+- **C3 펜 오답 18단계**는 모두, 첫 틀린 획 바로 앞의 제스처가 정한 슬롯으로 틀렸다. 그 제스처에서 쓰는 손이 손가락으로 세어진 경우가 **6단계(4명)**, 왼손만 닿아 있던 경우가 12단계다. 굵기만 단계의 펜 오답 11단계 중에서는 4단계가 쓰는 손, 7단계가 왼손만이다.
+
+**(c) 실패한 시도 후보** (지시 뒤 ~ 정답 첫 획 전에 이전 상태로 그은 획 중, 펜을 댈 때 왼손이 닿아 있던 것. 왼손을 댔는데 제스처가 되지 않고 본문 획이 된 경우일 수 있다)
+
+| | C1 | C2 | C3 |
+|---|---|---|---|
+| 지시 뒤 ~ 정답 전, 이전 상태로 그은 획 | 10,303 | 10,198 | 10,105 |
+| 그중 왼손이 닿아 있던 획 | 5 (1명) | 39 (10명) | 28 (7명) |
+| 그런 획이 있었던 단계 | 1 | 28 | 21 |
+| **H1·H2 시간 분석 단계 중 그런 단계** | 1 / 150 | **19 / 146 (13%)** | **11 / 149 (7%)** |
+| 참고: 위치를 보지 않고 손이 닿아 있던 획 | 360 | 46 | 55 |
+
+- C1은 제스처가 없으므로 기준선이다(1단계).
+- **#10과 연결:** 시작점 앞에서 빠졌을 수 있는 실패한 시도는 C2 시간 분석 단계의 13%, C3의 7%에 있었다. C2가 더 많다. 그래서 본래 지표는 C2를 C3보다 더 유리하게 잰다. 즉 "C3가 C2보다 빠르다"(H1)는 이 문제 때문에 생긴 결과가 아니고, 오히려 작게 잡힌 쪽이다. C1과 비교하면 C2·C3 모두 조금 유리하게 잡힌다. #10에서 지시 → 시작점 간격이 C2(+1.6 s)에서 C3(+0.8 s)보다 길었던 것과도 맞는다.
+- 위치를 보지 않은 집계(마지막 줄)는 조건끼리 비교하지 않는다. C2·C3에서는 쓰는 손이 닿은 채 펜을 대면 인식기가 제스처로 받아 획이 생기지 않으므로(위 표의 "쓰는 손만" 제스처), 그런 획이 C1에만 많이 남는다.
+
+**해석:**
+- C3 오류의 일부는 Count라는 방식보다 **손바닥을 거르지 않은 구현** 때문이다. H4에 넣은 C3 되돌림 11건 중 9건, 펜 오답 18단계 중 6단계가 그렇다. 펜 끝 오른쪽 아래의 접촉을 무시하는 손바닥 거르기를 넣으면 줄일 수 있다.
+- 나머지 펜 오답 12단계는 왼손만으로 슬롯이 틀렸다. 사람이 손가락 수를 잘못 댄 것인지, 인식기가 왼손 손가락을 잘못 센 것인지는 가릴 수 없다.
+- 쓰는 손 접촉은 사람마다 크게 다르다(한 사람이 절반). 손을 놓는 자세 차이로 보인다.
+- 표는 `analysis/output/보조_손위치_*.csv` 세 개에 있다.
 
 ### H5 — 작업 부하와 선호
 
@@ -280,7 +326,7 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 | 4 | 설문 보정(P04) 확인 | 데이터 처리 투명성 | 실험 진행 기록과 대조 | 한 줄 | 진행자 확인 필요 |
 | 11 | Windows 터치·손바닥 설정 확인 (12/7 추가) | 한계를 정확히 쓰려고. 장비 체크리스트에 이 항목이 없었다 | **12/7 확인함.** 진행자가 장비 B 설정 화면을 확인했다: "펜을 사용하는 동안 터치 입력 무시"는 꺼져 있었고, 실험 전에 따로 바꾸지 않았다. 화면과 다른 펜 설정은 [장비 세팅 문서](device-setup.md#본실험-장비-b의-펜-설정-127-사후-확인)에 정리했다. 로그와도 맞는다(펜이 닿아 있는 동안 터치 전달, 제스처 675번 작동). 기기 자체의 손바닥 거르기는 로그로 알 수 없다(접촉 크기가 모두 50) | 한 줄 | 정원준 |
 | 5 | C3 연습 효과 | 대안 설명: 연습 부족인가 기법 문제인가 (Discussibility) | **12/7 완료** (`supplementary.py`, 숫자는 3장 "보조 — 연습 효과", 그림 `fig5_learning`). 학습 곡선이 아니라 같은 순번 안의 C1 대비 비율로 본다(제시문마다 과제 구성이 달라서). 조건 안 제시문 1~5번째별 전환 시간, 조건마다 순서 위치(첫째·셋째)별 시간. **기술통계와 그림만** (two-way 안 씀) | 그림 1개 또는 문장 | 정원준 |
-| 6 | 오류 원인 쪼개기 | H4 해석: 사람 실수인가 인식기 문제인가 | **(a)(b)는 12/7 완료** (`supplementary.py`, 숫자는 3장 H4). (c)(d)는 남음. (12/6 고침) 사람·인식기로 나누지 않고, 로그로 보이는 사건 종류로 나눈다. (a) 오답 획을 펜이 틀린 것과 굵기만 틀린 것으로 (b) 제스처: 되돌림 / 상태 그대로 / 펜 없는 슬롯 변경 (c) 정답 전에 손이 닿은 채 이전 상태로 그은 획. 구간은 지시부터 첫 정답 획까지이고, C1의 같은 구간을 기준선으로 쓴다 (d) 남으면: C3에서 ARMED에 들어갈 때 닿아 있던 접촉 수와 목표 슬롯 비교. 조건별 합계, 오류를 낸 인원, 참가자별 발생률의 중앙값·범위 (C2 SD가 큼). 예전 정의(펜 `pointerdown`의 `n_touch ≥ 1`, `n_still = 0`)는 C1에서도 75건이라 필기 중 닿은 손을 주로 세므로 쓰지 않는다 | 표 1개 | 정원준 ((c) 12/9) |
+| 6 | 오류 원인 쪼개기 | H4 해석: 사람 실수인가 인식기 문제인가 | **모두 12/7 완료** (`supplementary.py`, 숫자는 3장 H4). (c)는 터치 위치로 왼손·쓰는 손을 갈라서 했고, (d)는 같은 방법의 (d')(제스처 때 쓰는 손이 손가락으로 세어졌나)로 바꿨다. (12/6 고침) 사람·인식기로 나누지 않고, 로그로 보이는 사건 종류로 나눈다. (a) 오답 획을 펜이 틀린 것과 굵기만 틀린 것으로 (b) 제스처: 되돌림 / 상태 그대로 / 펜 없는 슬롯 변경 (c) 정답 전에 손이 닿은 채 이전 상태로 그은 획. 구간은 지시부터 첫 정답 획까지이고, C1의 같은 구간을 기준선으로 쓴다 (d) 남으면: C3에서 ARMED에 들어갈 때 닿아 있던 접촉 수와 목표 슬롯 비교. 조건별 합계, 오류를 낸 인원, 참가자별 발생률의 중앙값·범위 (C2 SD가 큼). 예전 정의(펜 `pointerdown`의 `n_touch ≥ 1`, `n_still = 0`)는 C1에서도 75건이라 필기 중 닿은 손을 주로 세므로 쓰지 않는다 | 표 1개 | 정원준 ((c) 12/9) |
 | 7 | 동등성·비열등성의 정밀도 | n = 12의 검정력 문제 (피드백 Correctness) | **12/6 완료** (`supplementary.py`, 숫자는 3장). H1·H2 쌍별 시간 비율의 95% 구간(Holm 보정 전), C2/C3의 90% 구간(TOST와 같은 구간), C3 − C1 오차 차이의 단측 95% 상한 | 문장 | 정원준 |
 | 8 | 임계값 민감도 | "12 px / 120 ms를 왜 골랐나" (피드백 Correctness) | **하지 않기로 함 (12/6).** `replay_thresholds.py`와 측정 도구(`tools/touch-probe.html`)는 손가락이 한 번 움직이면 뗄 때까지 정지로 보지 않는다. 프로토타입은 기준점을 옮기고 시간을 다시 잰다. 실제 인식기를 다시 구현하고 검증하는 데 드는 시간에 비해 리포트에 들어갈 분량(각주 하나)이 작다. 대신 근거를 "개발 중 측정 도구로 정했고 파일럿에서 인식 문제가 보고되지 않았다"로 쓰고, 도구의 규칙이 조금 달랐다는 점과 민감도 분석을 하지 않았다는 점을 한계로 적는다 | 문장 | 정원준 |
 | 10 | 전환 시간 시작점 민감도 | 제스처가 인식되지 않아 이전 상태로 그은 획은 본문으로 처리된다. 그러면 시작점(`t_prev_ink_end`)이 그 뒤로 밀리고, 실패한 시도의 시간이 빠진다. 툴바(C1)에는 거의 없는 일이라 C2·C3에 유리한 쪽으로 기운다 | **12/7 완료 (사후 분석)**. 숫자는 3장 H1·H2. 지시 뒤에 본문을 이어 쓴 시간이 더해져 비율이 1 쪽으로 눌리므로, 방향만 보고 동등성 판정은 하지 않는다. 이미 계산된 "지시 → 첫 정답 획" 시간(`time_cue_to_correct`)으로 H1·H2 비율을 다시 본다. 같은 단계, 같은 참가자를 쓰고 이상치는 다시 판정하지 않는다. 결과를 본 뒤 정한 분석이라 사후 분석이라고 밝힌다. 참고로 지시부터 시작점 사이에 손이 닿은 채 찍힌 펜 다운이 있는 단계는 C1 23개(12.8%), C2 32개(18.0%), C3 27개(15.0%)였다 | 문장 | 정원준 |
@@ -317,6 +363,7 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 **5절 결과**
 - H1~H5 문단에 비율과 구간을 같이 쓴다 (#7).
 - H4 뒤에 오류 쪼개기 두세 문장 (#6 a·b): C2 평균은 한 사람 때문, 단계로 세면 C2 ≈ C3 ≈ C1의 3배, C3는 펜이 틀린 오류가 많다.
+- 이어서 손 위치 한두 문장 (#6 c·d'): C3 제스처의 26%에서 쓰는 손이 손가락으로 세어졌고, C3 되돌림 11건 중 9건, 펜 오답 18단계 중 6단계가 그 경우다.
 - 그림: fig1(H1)과 fig3(오류)을 먼저 넣는다. 자리가 남으면 fig2(H2), fig4(부하). fig5(연습 효과)는 본문에 넣기 어려우면 문장으로만 쓴다.
 - 표: 제외 표(2장).
 
@@ -324,17 +371,18 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 - **Count의 효과 (기여의 근거):** Tune은 그대로 두고 툴바 펜 고르기를 Count로 바꾸니 22% 빨라졌다 (C3/C2 = 0.78). 시작점 문제의 영향도 적다 (C2·C3의 간격이 비슷함, 3장 H1).
 - **툴바보다 빠르다고는 말할 수 없다:** C3/C1 = 1.06 [0.96, 1.18].
 - **굵기만 바꿀 때의 비용:** C3에서는 굵기만 바꿀 때도 지금 펜에 맞는 손가락 수를 대야 한다. 그래서 굵기만 단계에서 느리고(H2), 펜이 바뀌는 오류가 생겼다(펜 오류 18단계 중 11단계). 개선 방향으로 "굵기만 조절할 때는 손가락 수와 상관없이 지금 펜을 유지"를 제안할 수 있다.
+- **손바닥 거르기 (설계 함의):** C3 오류의 일부는 Count라는 방식보다 손바닥을 거르지 않은 구현 때문이다(되돌림 11건 중 9건, 펜 오답 18단계 중 6단계). 펜 끝 오른쪽 아래의 접촉을 무시하면 줄일 수 있다. 나머지 펜 오답(12단계)은 왼손 손가락 수가 틀린 경우다.
 - **C1 슬라이더를 바로 누르는 행동:** H2에서 C1이 빠른 이유 (4장).
 - **정신적 요구:** C3의 TLX 정신적 요구가 C1의 두 배 이상이다. 손가락 수와 펜 슬롯의 대응을 기억해야 하는 부담일 수 있다 (서술형 9번으로 보강 가능).
 - **연습:** 같은 순번에서 C3/C1이 줄지 않았다. 조건 위치로는 C3 굵기만에서 이득이 컸을 수 있지만 4명씩이다. 그래서 연습 부족 설명은 배제도 확인도 못 한다. "학습 곡선"이라는 말은 쓰지 않는다.
 
 **한계**
-- 시작점: 실패한 제스처 시도가 시간에서 빠질 수 있다. 지시 기준으로 다시 재면 순서는 같지만, 본래 지표가 C2·C3를 조금 유리하게 잴 수 있다 (#10).
+- 시작점: 실패한 제스처 시도가 시간에서 빠질 수 있다. 지시 기준으로 다시 재면 순서는 같지만, 본래 지표가 C2·C3를 조금 유리하게 잴 수 있다 (#10). 손 위치로 세어 보면 그런 후보가 있는 단계는 C2 13%, C3 7%, C1 1단계라서, C3 < C2 결론은 오히려 보수적이다 (#6 c).
 - 짧은 연습(조건당 연습 1 + 본과제 5)과 큰 순서 효과.
 - n = 12: H2 동등성을 보이지 못한 것은 검정력 문제일 수 있다.
 - 임계값 민감도를 보지 않았고, 파일럿 뒤 인식기를 바꾸지 않았다.
-- **손바닥 접촉:** 프로토타입은 손바닥을 거르지 않았다(`palm_px=0`). 인식기는 화면에 닿아 있는 접촉을 모두 손가락으로 세므로, 쉬고 있는 손바닥이 손가락 수에 들어갈 수 있다. 대략 세어 보면 C3에서 인식된 제스처의 약 25%, C2의 약 9%에서 펜 오른쪽(손바닥 쪽)에 접촉이 같이 있었다(12/7 임시 집계, #6 (c)·(d')에서 다시 셈). Windows의 "펜을 사용하는 동안 터치 입력 무시"도 꺼져 있었다(12/7 사후 확인, 5장 11번). 이 설정은 켜면 C2·C3 제스처가 작동하지 않으므로 끌 수밖에 없지만, 그 결과 운영체제와 프로토타입 어느 쪽에서도 손바닥을 거르지 않았다. 실험 전에 이 설정을 체크리스트에 넣지 않았다는 점도 함께 적는다.
-- 로그만으로는 사람 실수와 인식기 문제를 구분할 수 없다.
+- **손바닥 접촉:** 프로토타입은 손바닥을 거르지 않았다(`palm_px=0`). 인식기는 화면에 닿아 있는 접촉을 모두 손가락으로 세므로, 쉬고 있는 손바닥이 손가락 수에 들어갈 수 있다. 실제로 C3 제스처의 26%(123/476, 11명)에서 쓰는 손이 손가락으로 세어졌고, C2 제스처의 11%(43/391)에 쓰는 손 접촉이 있었다(3장 H4 "손 위치"). 손은 터치 위치로 갈랐다(사후 규칙, 접촉 크기는 기록되지 않음). Windows의 "펜을 사용하는 동안 터치 입력 무시"도 꺼져 있었다(12/7 사후 확인, 5장 11번). 이 설정은 켜면 C2·C3 제스처가 작동하지 않으므로 끌 수밖에 없지만, 그 결과 운영체제와 프로토타입 어느 쪽에서도 손바닥을 거르지 않았다. 실험 전에 이 설정을 체크리스트에 넣지 않았다는 점도 함께 적는다.
+- 쓰는 손 접촉은 위치로 가를 수 있었지만, 왼손 손가락 수가 틀린 경우(C3 펜 오답 12단계)는 사람이 잘못 댄 것인지 인식기가 잘못 센 것인지 가릴 수 없다.
 - 요구 특성: 참가자가 같은 수업 수강생이다 (5장 피드백 연결).
 - 결론의 범위: 기기 한 대, 옮겨 쓰기 과제, 오른손잡이·한국어 사용자.
 
@@ -350,9 +398,9 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 
 > **H3.** The mean absolute log2 size error of the first stroke after a switch met the prespecified non-inferiority criterion: C3 (0.051) versus C1 (0.034), difference 0.017 with a one-sided 95% upper bound of 0.059, below the margin of log2(1.10) = 0.138 (t(11) = −5.10, one-sided p < .001). First-attempt success was 96%, 88%, and 90% for C1, C2, and C3.
 
-> **H4.** Mode errors (strokes in a wrong pen state plus reverted gestures, per 100 pen-downs) differed across conditions (Friedman χ²(2) = 6.05, p = .049, W = .25). As expected, C3 had a higher observed mode-error rate (0.78) than C1 (0.13; Wilcoxon p_Holm = .018); C2 (1.56) did not differ reliably from either. The C2 mean was driven by one participant (per-participant medians 0.05, 0.41, and 0.65). Counting steps with at least one wrong-state stroke instead of strokes, C2 (25 of 294) and C3 (28 of 296) were similar, and both were about three times C1 (8 of 296). C3 errors were mostly wrong-pen strokes, and 11 of these 18 steps were size-only steps, where C3 still requires placing as many fingers as the current pen's slot number; C2 errors were mostly wrong-size strokes (20 steps).
+> **H4.** Mode errors (strokes in a wrong pen state plus reverted gestures, per 100 pen-downs) differed across conditions (Friedman χ²(2) = 6.05, p = .049, W = .25). As expected, C3 had a higher observed mode-error rate (0.78) than C1 (0.13; Wilcoxon p_Holm = .018); C2 (1.56) did not differ reliably from either. The C2 mean was driven by one participant (per-participant medians 0.05, 0.41, and 0.65). Counting steps with at least one wrong-state stroke instead of strokes, C2 (25 of 294) and C3 (28 of 296) were similar, and both were about three times C1 (8 of 296). C3 errors were mostly wrong-pen strokes, and 11 of these 18 steps were size-only steps, where C3 still requires placing as many fingers as the current pen's slot number; C2 errors were mostly wrong-size strokes (20 steps). Touch positions suggest that part of C3's error cost came from the writing hand: because palm contacts were not filtered, a resting writing hand was counted as a finger in 123 of 476 C3 gestures (26%; 11 participants, about half of them from one participant), including 9 of the 11 reverted gestures, and in 6 of the 18 wrong-pen steps the gesture that set the wrong pen had counted the writing hand. The remaining 12 wrong-pen steps involved only left-hand contacts.
 
-> **Measurement (limitation).** Switching time starts at the end of the last stroke in the previous pen state, so a failed gesture followed by such a stroke moves the start later and the failed attempt is not timed. In a post hoc check timed from the cue instead, the H1 order was unchanged (C2/C1 = 1.23 [0.99, 1.51]; C3/C2 = 0.90 [0.79, 1.02]), but all intervals included 1 because this measure also includes copying that continued after the cue. The C3/C1 ratio rose from 1.06 to 1.10 [0.91, 1.33], so the primary measure may slightly favor the gesture conditions over the toolbar.
+> **Measurement (limitation).** Switching time starts at the end of the last stroke in the previous pen state, so a failed gesture followed by such a stroke moves the start later and the failed attempt is not timed. In a post hoc check timed from the cue instead, the H1 order was unchanged (C2/C1 = 1.23 [0.99, 1.51]; C3/C2 = 0.90 [0.79, 1.02]), but all intervals included 1 because this measure also includes copying that continued after the cue. The C3/C1 ratio rose from 1.06 to 1.10 [0.91, 1.33], so the primary measure may slightly favor the gesture conditions over the toolbar. Strokes in the previous state drawn while a left-hand finger was on the screen, that is, candidate failed gesture attempts that the primary measure would not time, occurred in 19 of 146 (13%) C2 and 11 of 149 (7%) C3 time-analysis steps, versus 1 of 150 in C1. Because such candidates were more frequent in C2 than in C3, this bias would, if anything, understate C3's advantage over C2.
 
 > **H5.** Raw NASA-TLX scores were 35.4, 37.1, and 44.4 for C1, C2, and C3 (Friedman χ²(2) = 5.49, p = .064), with the largest descriptive difference in mental demand (20.8, 24.2, 49.2). The preference-rank comparison was inconclusive (χ²(2) = 2.17, p = .34); seven of 12 participants ranked C3 last and three ranked it first. H5 was not supported.
 
@@ -360,15 +408,15 @@ C3의 부하는 주로 **정신적 요구**에서 온다(C1의 두 배 이상). 
 
 > **Practice (exploratory).** Because the task mix differed between prompts but was identical across conditions at the same prompt position, we compared conditions within each prompt instead of reading trends across prompts. The paired C3/C1 time ratio did not approach 1 over the main prompts (pen-and-size steps: 1.03, 1.07, and 1.12; size-only steps: 1.21 to 1.79), so C3 did not catch up with C1 within the session. Conditions were generally faster when performed later in the session. The largest change was for C3 size-only steps (6.0 s when performed first vs. 3.3 s when performed third; four participants per position), possibly reflecting transfer of Tune from C2, yet C1 remained fastest among the conditions performed third (2.4 s). These data can neither confirm nor rule out a practice explanation for C3's cost; a longer study would be needed.
 
-> **Discussion: the cost of Count in size-only changes.** In C3, adjusting only the size still required placing as many fingers as the current pen's slot number. Size-only steps were where C3 was slowest relative to C1 (4.22 s vs. 3.07 s) and where most of its wrong-pen errors occurred (11 of 18 steps), which suggests keeping the current pen during Tune regardless of finger count.
+> **Discussion: the cost of Count in size-only changes.** In C3, adjusting only the size still required placing as many fingers as the current pen's slot number. Size-only steps were where C3 was slowest relative to C1 (4.22 s vs. 3.07 s) and where most of its wrong-pen errors occurred (11 of 18 steps; in 4 of these the writing hand had been counted as a finger), which suggests keeping the current pen during Tune regardless of finger count.
 
-> **Palm contacts (limitation, draft).** The prototype did not filter palm contacts, and the recognizer counted every resting contact toward the finger count, so a resting writing hand could be counted as a finger. Windows's option to ignore touch input while using the pen was off (checked after the study); it must be off for the bimanual techniques to work, so palm contacts were filtered neither by the operating system nor by the prototype. Contact size was not reported by the device, so palm and finger contacts could not be separated by size; we separated them by position relative to the pen tip.
+> **Palm contacts (limitation, draft).** The prototype did not filter palm contacts, and the recognizer counted every resting contact toward the finger count, so a resting writing hand could be counted as a finger. Windows's option to ignore touch input while using the pen was off (checked after the study); it must be off for the bimanual techniques to work, so palm contacts were filtered neither by the operating system nor by the prototype. Contact size was not reported by the device, so palm and finger contacts could not be separated by size; we separated them post hoc by position relative to the pen tip (only 1% of C1 contacts, all from the writing hand, lay to the left of the pen). A palm filter that ignores contacts to the right of and below the pen tip would likely remove a share of C3's errors.
 
 ## 7. 자료 위치
 
 | 자료 | 위치 | 비고 |
 |---|---|---|
-| 분석 코드 | 이 저장소 `analysis/` | 실행법은 README. 테스트 69개 |
+| 분석 코드 | 이 저장소 `analysis/` | 실행법은 README. 테스트 74개 |
 | 분석 방법 | `docs/analysis-plan.md` | 변경 이력 포함 |
 | 로그 형식 | `docs/log-schema.md` | v1.2 |
 | 원시 로그 (12명) | 팀 구글 드라이브 공유 폴더 "HCI" (P01~P12 폴더, 영상 포함). 강민진 USB 백업 | 참가자 데이터라 저장소에 없음 |
@@ -390,7 +438,7 @@ cd analysis
 ..\.venv\Scripts\python figures.py ..\data\raw           # 리포트용 그림
 ..\.venv\Scripts\python poster_figs.py ..\data\raw       # 포스터용 그림
 ..\.venv\Scripts\python supplementary.py ..\data\raw     # 5장 보조 분석 → analysis\output\보조_*.csv
-..\.venv\Scripts\python -m unittest discover -s tests    # 69개 통과
+..\.venv\Scripts\python -m unittest discover -s tests    # 74개 통과
 ```
 
 설문을 다시 받거나 고치면 `form_to_questionnaire.py <응답 CSV>`부터 돌린다. 그때 응답 CSV 사본에 P04 보정을 다시 적용해야 한다(2장).

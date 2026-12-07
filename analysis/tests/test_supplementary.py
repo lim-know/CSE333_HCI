@@ -401,5 +401,124 @@ class LearningTest(unittest.TestCase):
             self.assertTrue(all(p.exists() and p.stat().st_size > 0 for p in made))
 
 
+# ---------- #6 (c)(d') 손 위치 ----------
+
+EVENT_COLUMNS = ["session_id", "participant", "block", "condition", "phase", "step_id", "seq", "t_event", "event",
+                 "source", "pointer_type", "pointer_id", "x", "y", "slot", "size", "rec_state"]
+
+
+class EventLog:
+    """가짜 원시 이벤트를 시각 순서대로 쌓는다 (seq 는 자동)."""
+
+    def __init__(self, condition: str, block: int):
+        self.condition, self.block, self.rows = condition, block, []
+
+    def add(self, t, event, **fields):
+        row = dict.fromkeys(EVENT_COLUMNS, pd.NA)
+        row.update(session_id="P01-1", participant="P01", block=self.block, condition=self.condition, phase="main",
+                   step_id=1, seq=len(self.rows) + 1, t_event=float(t), event=event, **fields)
+        self.rows.append(row)
+        return self
+
+    def touch(self, t_down, t_up, pid, x):
+        return self.add(t_down, "pointerdown", source="canvas", pointer_type="touch", pointer_id=pid, x=x, y=800.0) \
+                   .add(t_up, "pointerup", source="canvas", pointer_type="touch", pointer_id=pid, x=x, y=800.0)
+
+    def stroke(self, t, slot, size, pen_x=300.0):
+        return self.add(t, "pointerdown", source="canvas", pointer_type="pen", pointer_id=1, x=pen_x, y=300.0) \
+                   .add(t + 1, "ink_start", source="pen", slot=slot, size=size) \
+                   .add(t + 30, "ink_end", source="pen", slot=slot, size=size) \
+                   .add(t + 31, "pointerup", source="canvas", pointer_type="pen", pointer_id=1, x=pen_x, y=300.0)
+
+    def frame(self) -> pd.DataFrame:
+        # 터치 down/up 을 한꺼번에 넣었으므로 시각 순서로 다시 번호를 매긴다
+        out = pd.DataFrame(self.rows).sort_values(["t_event", "seq"]).reset_index(drop=True)
+        out["seq"] = np.arange(1, len(out) + 1)
+        return out
+
+
+def step_rows(target_slot=1, target_size=2.0, n_wrong_slot=0, t_first_correct=np.nan) -> pd.DataFrame:
+    """가짜 단계 표: P01 의 C1·C2·C3 블록(1·2·3)마다 단계 하나. 이전 상태는 (1, 1.0), 지시는 t = 100."""
+    rows = []
+    for block, cond in ((1, "C1"), (2, "C2"), (3, "C3")):
+        rows.append({"session_id": "P01-1", "participant": "P01", "block": block, "step_id": 1, "condition": cond,
+                     "outcome": "completed", "step_type": "size_only", "task_type": "word", "used_for_time": True,
+                     "t_cue": 100.0, "t_first_correct": t_first_correct, "t_end": 5000.0,
+                     "prev_slot": 1, "prev_size": 1.0, "target_slot": target_slot, "target_size": target_size,
+                     "n_wrong_slot": n_wrong_slot if cond == "C3" else 0, "n_wrong_size": 0,
+                     "n_wrong_strokes": n_wrong_slot if cond == "C3" else 0, "n_pen_downs": 10,
+                     "n_gesture_reverted": 0, "n_gesture_unchanged": 0, "n_penless_slot_change": 0})
+    return pd.DataFrame(rows)
+
+
+class HandPositionTest(unittest.TestCase):
+    def test_contacts_split_by_side_of_the_pen(self):
+        spans = [(0.0, 100.0, 50.0), (0.0, 100.0, 700.0), (0.0, np.inf, 120.0)]
+        self.assertEqual(sup.contacts_at(spans, 50.0, 300.0), (2, 1))     # x 50·120 은 왼쪽, 700 은 오른쪽
+        self.assertEqual(sup.contacts_at(spans, 150.0, 300.0), (1, 0))    # 앞의 둘은 뗐고, 하나는 아직 닿아 있음
+        self.assertEqual(sup.contacts_at(spans, 50.0, np.nan), (0, 0))    # 펜 위치를 모르면 세지 않는다
+
+    def test_prev_state_strokes_before_the_correct_one(self):
+        """지시 뒤 ~ 정답 전 이전 상태 획만 센다. 왼손이 닿은 획은 B, 쓰는 손만 닿은 획은 A 에만 들어간다."""
+        log = EventLog("C2", 2)
+        log.touch(40, 60, 9, 50.0).stroke(50, 1, 1.0)            # 지시 전: 세지 않음
+        log.touch(150, 400, 10, 50.0).stroke(200, 1, 1.0)        # 왼손 + 이전 상태 → A·B
+        log.touch(500, 900, 11, 700.0).stroke(600, 1, 1.0)       # 쓰는 손만 + 이전 상태 → A
+        log.stroke(800, 1, 1.5)                                  # 이전 상태도 정답도 아님 → 세지 않음 (오답 쪽)
+        log.stroke(1000, 1, 2.0)                                 # 정답 첫 획 (t = 1001)
+        log.touch(1050, 1200, 12, 50.0).stroke(1100, 1, 1.0)     # 정답 뒤: 세지 않음
+        result = sup.hand_strokes(log.frame(), step_rows(t_first_correct=1001.0))
+        row = result.iloc[0]
+        self.assertEqual((row["n_prev_strokes"], row["n_prev_any_touch"], row["n_prev_left_touch"]), (2, 2, 1))
+
+    def c3_log(self) -> pd.DataFrame:
+        """C3: 왼손 둘 + 쓰는 손 하나로 슬롯 3 → 펜 대서 발동 → 슬롯 3 으로 씀. 이어서 쓰는 손만으로 슬롯 1 (펜 안 댐)."""
+        log = EventLog("C3", 3)
+        log.touch(100, 500, 20, 50.0).touch(100, 500, 21, 80.0).touch(100, 500, 22, 700.0)
+        log.add(220, "slot_change", source="gesture", slot=3, size=1.0)
+        log.add(220.1, "rec_state", source="gesture", slot=3, size=1.0, rec_state="ARMED")
+        log.add(400, "pointerdown", source="canvas", pointer_type="pen", pointer_id=1, x=300.0, y=300.0)
+        log.add(401, "activation", source="gesture", slot=3, size=1.0, rec_state="ARMED")
+        log.add(401.1, "rec_state", source="gesture", slot=3, size=1.0, rec_state="TUNING")
+        log.add(450, "pointerup", source="canvas", pointer_type="pen", pointer_id=1, x=300.0, y=300.0)
+        log.add(900, "rec_state", source="gesture", slot=3, size=1.0, rec_state="IDLE")
+        log.stroke(950, 3, 1.0)                                  # 슬롯 3 으로 씀 (목표가 2 면 펜 오답)
+        log.touch(1000, 1300, 30, 700.0)
+        log.add(1130, "slot_change", source="gesture", slot=1, size=1.0)
+        log.add(1130.1, "rec_state", source="gesture", slot=1, size=1.0, rec_state="ARMED")
+        log.add(1301, "rec_state", source="gesture", slot=1, size=1.0, rec_state="IDLE")
+        return log.frame()
+
+    def test_writing_hand_counted_as_a_finger(self):
+        g = sup._contact_flags(sup.gesture_contacts(self.c3_log(), step_rows(target_slot=2, n_wrong_slot=1)))
+        self.assertEqual(len(g), 2)
+        first, second = g.iloc[0], g.iloc[1]
+        self.assertEqual((first["n_left"], first["n_right"], first["slot"]), (2, 1, 3))
+        self.assertEqual((first["left_and_right"], first["counted_right"], bool(first["activated"])), (1, 1, True))
+        self.assertEqual((second["right_only"], second["counted_right"], bool(second["activated"])), (1, 1, False))
+        self.assertFalse((g["kind"] == "unknown").any())
+
+    def test_wrong_pen_traced_to_the_gesture_before_it(self):
+        """목표 슬롯 2 인데 슬롯 3 으로 썼다 → 바로 앞 제스처가 슬롯 3 을 정했고, 그때 쓰는 손이 세어졌다."""
+        events, steps = self.c3_log(), step_rows(target_slot=2, n_wrong_slot=1)
+        g = sup._contact_flags(sup.gesture_contacts(events, steps))
+        sources = sup.c3_wrong_pen_sources(events, steps, g)
+        self.assertEqual(len(sources), 1)
+        self.assertTrue(sources.iloc[0]["slot_matches"])
+        self.assertTrue(sources.iloc[0]["counted_right"])
+        self.assertFalse(sources.iloc[0]["left_only"])
+
+    def test_runs_on_sample(self):
+        events, prepared = sup.load_all(SAMPLE)
+        strokes = sup.hand_stroke_breakdown(events, prepared)
+        self.assertEqual(set(strokes["condition"]), {"C1", "C2", "C3"})
+        summary, by_kind = sup.gesture_contact_breakdown(events, prepared)
+        self.assertEqual(set(summary["condition"]), {"C2", "C3"})
+        # 접촉 구성 셋(왼손만·둘 다·오른손만)은 전체 제스처를 넘을 수 없다
+        totals = summary.pivot(index="condition", columns="measure", values="total")
+        parts = totals[["왼손 접촉만", "왼손 + 오른손(쓰는 손) 접촉", "오른손 접촉만 (왼손 없음)"]].sum(axis=1)
+        self.assertTrue((parts <= totals["제스처 (전체, 쉬기 포함)"]).all())
+
+
 if __name__ == "__main__":
     unittest.main()

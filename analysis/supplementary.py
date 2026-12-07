@@ -11,6 +11,8 @@
 - #6 (a)(b) 오류 쪼개기: 오답 획을 펜·굵기로, 제스처를 결과별로 나누고 참가자별 분포를 본다 (error_breakdown)
 - #10 시작점 민감도: 전환 시간을 "지시가 뜬 때"부터 다시 잰다 (start_point_sensitivity)
 - #5 학습: 조건 안 제시문 순번·세션 안 조건 위치별 전환 시간 표와 그림 (learning_table, fig_learning)
+- #6 (c)(d') 손 위치: 정답 전 왼손이 닿은 채 그은 이전 상태 획(실패한 시도 후보)과, 제스처 때 오른손(쓰는 손) 접촉
+  (hand_stroke_breakdown, gesture_contact_breakdown)
 """
 from __future__ import annotations
 
@@ -25,18 +27,19 @@ from scipy import stats as sps
 import figures   # 그림 색·글꼴·크기 규칙을 리포트 그림(fig1~4)과 맞추려고 가져온다
 import matplotlib.pyplot as plt   # figures 를 먼저 가져와야 창 없는 백엔드(Agg)가 정해진다
 import stats
-from build_steps import build_steps
-from logdata import load_dataset
+from build_steps import build_steps, same_state
+from logdata import canvas_pen_downs, load_dataset
 from validate_log import validate
 
 
 # ---------- 공통: analyze.py 와 같은 단계 표 ----------
 
-def load_prepared(root: str) -> pd.DataFrame:
-    """analyze.py 와 같은 순서로 본과제 단계 표를 만든다.
+def load_all(root: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """analyze.py 와 같은 순서로 본과제 단계 표를 만든다. (원시 이벤트, 단계 표)를 돌려준다.
 
     순서: 로그 점검 → 단계 표(build_steps) → 제외·이상치 표시(stats.prepare) → 25% 규칙으로 참가자 제외.
     가설 검정과 같은 단계, 같은 참가자를 써야 여기서 낸 구간이 검정 결과와 맞는다.
+    원시 이벤트는 손 위치 분석(#6 c·d')에만 쓴다 (단계 표에는 터치 위치가 없어서).
     """
     data = load_dataset(root)
     errors, _ = validate(data)
@@ -44,7 +47,12 @@ def load_prepared(root: str) -> pd.DataFrame:
         raise SystemExit(f"로그 점검 오류 {len(errors)}건. validate_log.py 로 먼저 확인한다.")
     prepared = stats.prepare(build_steps(data.events, data.scripts, data.sessions))
     drop = stats.participants_to_drop(prepared)
-    return prepared[~prepared["participant"].isin(drop["participant"])]
+    return data.events, prepared[~prepared["participant"].isin(drop["participant"])]
+
+
+def load_prepared(root: str) -> pd.DataFrame:
+    """단계 표만 필요할 때 (load_all 의 두 번째 값)."""
+    return load_all(root)[1]
 
 
 def complete_wide(cells: pd.DataFrame, dv: str) -> pd.DataFrame:
@@ -512,13 +520,305 @@ def fig_learning(prepared: pd.DataFrame, out: Path, name: str = "fig5_learning")
                          out, name)
 
 
+# ---------- #6 (c)(d') 손 위치: 실패한 시도 후보와 쓰는 손 접촉 ----------
+#
+# 왜 하는가: 손바닥 거르기를 쓰지 않았다(프로토타입 palm_px=0, Windows "펜을 사용하는 동안 터치 입력 무시"도 꺼짐,
+# docs/device-setup.md). 그래서 펜을 쥔 오른손의 손목·손바닥이 화면에 닿아도 터치로 들어왔고, 인식기는 닿아 있는
+# 접촉을 모두 손가락으로 센다. 로그에는 터치 위치(x, y)가 있으므로, 접촉이 어느 손인지 위치로 가른다.
+#
+# 손 가르는 규칙: 펜 끝보다 왼쪽(x 가 작음)에 닿은 터치 = 왼손(제스처 손가락), 오른쪽 = 오른손(쓰는 손).
+# - 참가자는 모두 오른손잡이다. 접촉 크기(width·height)는 모든 터치가 같은 값이라 쓸 수 없다.
+# - 근거 (12/7 점검): C1 은 제스처가 없으므로 닿은 것은 모두 쓰는 손인데, 펜 다운 때 닿아 있던 터치의 1% 만 펜 왼쪽
+#   이었다. 인식된 제스처의 터치는 C2 91%, C3 75% 가 펜 왼쪽이었다. C3 에서 펜 오른쪽이던 터치는 위치가 C1 의 쓰는 손
+#   접촉과 같았다 (펜보다 아래로 500 px 넘게, 화면 가운데~오른쪽). 즉 규칙이 틀린 게 아니라 실제로 쓰는 손이 닿아 있었다.
+# - 한계: 펜이 화면 왼쪽 끝에 있으면 왼손 손가락도 펜 오른쪽이 될 수 있다. 드물지만 있다.
+# - 데이터를 본 뒤 정한 규칙이라 사후 규칙이라고 밝힌다. 그래서 위치를 보지 않은 집계(A)도 같이 낸다.
+#
+# (c) 실패한 시도 후보: 지시가 뜬 뒤 ~ 정답 첫 획 전에 "이전 상태"로 그은 획 중, 펜을 댈 때 왼손이 닿아 있던 것.
+#     C2·C3 에서는 왼손을 대고 펜을 댔는데 제스처가 인식되지 않아 본문 획이 된 경우일 수 있다 (손가락이 아직 멈추지
+#     않았거나 움직였을 때). 이런 획은 지금 본문 획으로 처리되어 오류(H4)에도 전환 시간에도 들어가지 않는다 (#10).
+#     C1 에는 제스처가 없으므로, C1 의 값은 "제스처와 상관없이 왼손이 닿아 있던" 기준선이다.
+# (d') 제스처 때 쓰는 손 접촉: 제스처의 손가락 수가 정해진 순간(C3 는 슬롯이 정해진 순간)에 닿아 있던 접촉을
+#     왼손·오른손으로 나눈다. C3 에서 슬롯 = 왼손 + 오른손 접촉 수이면, 쓰는 손 접촉이 손가락으로 세어진 것이다.
+#     오른손 접촉만 있고 왼손이 없으면, 쓰는 손만으로 제스처가 시작된 것이다.
+#
+# 단계·참가자는 H4 와 같다 (error_steps). 새 p값은 내지 않는다.
+
+TOUCH_END_EVENTS = ("pointerup", "pointercancel")
+
+
+def _touch_spans(block: pd.DataFrame) -> list[tuple[float, float, float]]:
+    """터치마다 (닿은 시각, 뗀 시각, 닿은 곳의 x). 떼지 않았으면 뗀 시각 = inf.
+
+    build_steps._touch_starts 와 같은 짝짓기에 x 만 더했다. x 는 닿은 순간의 값을 쓴다
+    (멈춰 있는 손가락·손바닥은 거의 움직이지 않는다).
+    """
+    is_touch = block["pointer_type"].fillna("").eq("touch")
+    touches = block[is_touch & block["event"].isin(("pointerdown",) + TOUCH_END_EVENTS)]
+    open_: dict[float, tuple[float, float]] = {}
+    spans = []
+    for row in touches.itertuples():
+        if row.event == "pointerdown":
+            open_[row.pointer_id] = (row.t_event, row.x)
+        elif row.pointer_id in open_:
+            t0, x = open_.pop(row.pointer_id)
+            spans.append((t0, row.t_event, x))
+    spans += [(t0, np.inf, x) for t0, x in open_.values()]
+    return spans
+
+
+def contacts_at(spans: list[tuple[float, float, float]], t: float, pen_x: float) -> tuple[int, int]:
+    """시각 t 에 닿아 있던 터치 수를 (펜 왼쪽 = 왼손, 펜 오른쪽 = 오른손)으로 나눠 센다."""
+    xs = [x for t0, t1, x in spans if t0 <= t < t1]
+    if pd.isna(pen_x):
+        return 0, 0
+    left = sum(1 for x in xs if x < pen_x)
+    return left, len(xs) - left
+
+
+def _pen_strokes(block: pd.DataFrame) -> pd.DataFrame:
+    """획 시작(ink_start)마다 시각·단계·펜 상태와, 그 획을 시작한 펜 다운의 x.
+
+    ink_start 줄에는 위치가 없어서, 바로 앞(seq 기준)의 필기 영역 펜 다운에서 x 를 가져온다.
+    펜 다운 바로 뒤에 획이 시작되므로 이 짝이 맞다 (제스처로 먹힌 펜 다운은 획이 없어 짝이 생기지 않는다).
+    """
+    ink = block.loc[block["event"] == "ink_start", ["seq", "t_event", "step_id", "slot", "size"]]
+    pens = block.loc[canvas_pen_downs(block), ["seq", "x"]].rename(columns={"x": "pen_x"})
+    if ink.empty:
+        return ink.assign(pen_x=pd.Series(dtype=float))
+    return pd.merge_asof(ink.sort_values("seq"), pens.sort_values("seq"), on="seq", direction="backward")
+
+
+def _numeric_keys(frame: pd.DataFrame) -> pd.DataFrame:
+    out = frame.copy()
+    for key in ("block", "step_id"):
+        out[key] = pd.to_numeric(out[key], errors="coerce")
+    return out
+
+
+def hand_strokes(events: pd.DataFrame, prepared: pd.DataFrame) -> pd.DataFrame:
+    """#6 (c) 단계마다: 지시 뒤 ~ 정답 첫 획 전의 이전 상태 획 수와, 그중 손이 닿아 있던 획 수(A: 위치 무관, B: 왼손).
+
+    정답 획이 없으면(timeout·skipped) 단계 끝까지 본다. 이전 상태 = 단계 표의 prev_slot·prev_size
+    (build_steps 와 같은 규칙. 앞 단계를 못 끝냈으면 그때의 펜 상태).
+    """
+    steps = _numeric_keys(error_steps(prepared))
+    events = _numeric_keys(events[events["event"] != "pointermove"])
+    rows = []
+    for (session_id, block_no), block in events.groupby(["session_id", "block"], sort=False):
+        own = steps[(steps["session_id"] == session_id) & (steps["block"] == block_no)]
+        if own.empty:
+            continue
+        block = block.sort_values("seq")
+        spans = _touch_spans(block)
+        strokes = _pen_strokes(block)
+        for step in own.itertuples():
+            horizon = step.t_first_correct if pd.notna(step.t_first_correct) else (
+                step.t_end if pd.notna(step.t_end) else np.inf)
+            window = strokes[(strokes["step_id"] == step.step_id) & (strokes["t_event"] > step.t_cue)
+                             & (strokes["t_event"] < horizon)]
+            prev_state = (step.prev_slot, step.prev_size)
+            n_prev = n_any = n_left = 0
+            for s in window.itertuples():
+                if not same_state(s.slot, s.size, prev_state):
+                    continue
+                n_prev += 1
+                left, right = contacts_at(spans, s.t_event, s.pen_x)
+                n_any += int(left + right > 0)
+                n_left += int(left > 0)
+            rows.append({"session_id": session_id, "block": block_no, "step_id": step.step_id,
+                         "participant": step.participant, "condition": step.condition,
+                         "step_type": step.step_type, "task_type": step.task_type,
+                         "used_for_time": bool(step.used_for_time),
+                         "n_prev_strokes": n_prev, "n_prev_any_touch": n_any, "n_prev_left_touch": n_left})
+    return pd.DataFrame(rows)
+
+
+# (단계 표의 열 이름, 리포트용 이름, 세는 단위)
+HAND_STROKE_MEASURES = [
+    ("n_prev_strokes", "지시 뒤 ~ 정답 전, 이전 상태로 그은 획 (전체)", "획"),
+    ("n_prev_any_touch", "그중 손이 닿아 있던 획 (A: 위치 무관)", "획"),
+    ("n_prev_left_touch", "그중 펜 왼쪽에 손이 닿아 있던 획 (B: 왼손)", "획"),
+    ("step_prev_left", "B 획이 있었던 단계", "단계"),
+    ("time_step", "H1·H2 시간 분석 단계 (분모)", "단계"),
+    ("time_step_prev_left", "그중 B 획이 있었던 단계 (#10 과 연결)", "단계"),
+]
+
+
+def hand_stroke_breakdown(events: pd.DataFrame, prepared: pd.DataFrame) -> pd.DataFrame:
+    """#6 (c) 결과 표. 형식은 error_breakdown 과 같다 (합계, 낸 사람, 참가자별 중앙값·범위, 한 사람의 몫)."""
+    per_step = hand_strokes(events, prepared)
+    per_step["step_prev_left"] = (per_step["n_prev_left_touch"] > 0).astype(int)
+    timed = per_step["used_for_time"] & per_step["step_type"].isin(["switch_size", "size_only"]) & (
+        per_step["task_type"] != "return")
+    per_step["time_step"] = timed.astype(int)
+    per_step["time_step_prev_left"] = (timed & (per_step["n_prev_left_touch"] > 0)).astype(int)
+    columns = [c for c, _, _ in HAND_STROKE_MEASURES]
+    per = per_step.groupby(["condition", "participant"])[columns].sum()
+    rows = []
+    for column, label, unit in HAND_STROKE_MEASURES:
+        for condition in stats.CONDITION_ORDER:
+            if condition in per.index.get_level_values("condition"):
+                rows.append({"measure": label, "unit": unit, "condition": condition,
+                             **spread(per.loc[condition, column])})
+    return pd.DataFrame(rows, columns=BREAKDOWN_COLUMNS)
+
+
+def gesture_contacts(events: pd.DataFrame, prepared: pd.DataFrame) -> pd.DataFrame:
+    """#6 (d') 제스처(인식기가 IDLE 을 떠났다가 돌아올 때까지)마다, 손가락 수가 정해진 순간의 왼손·오른손 접촉 수.
+
+    - 정해진 순간 (t_set): 제스처 안에서 마지막으로 슬롯이 바뀐 때(slot_change, source=gesture) 또는 ARMED 에
+      들어간 때. 펜을 대서 발동(activation)했다면 그 앞까지만 본다. 인식기는 이 순간의 손가락 수로 슬롯을 정한다.
+    - 펜 위치: 발동한 펜 다운의 x. 발동하지 않았으면 그 앞의 마지막 펜 다운 x (없으면 뒤의 첫 펜 다운).
+    - 제스처의 결과(used·reverted·unchanged·rest)는 build_steps._gesture_episodes 와 같은 시작 시각으로 붙인다.
+    """
+    from build_steps import _gesture_episodes, _strokes   # 단계 표와 같은 제스처 분류를 쓴다
+
+    steps = _numeric_keys(error_steps(prepared))
+    events = _numeric_keys(events[(events["event"] != "pointermove") & events["condition"].isin(["C2", "C3"])])
+    rows = []
+    for (session_id, block_no), block in events.groupby(["session_id", "block"], sort=False):
+        own = steps[(steps["session_id"] == session_id) & (steps["block"] == block_no)]
+        if own.empty:
+            continue
+        block = block.sort_values("seq")
+        spans = _touch_spans(block)
+        pens = block.loc[canvas_pen_downs(block), ["t_event", "x"]]
+        kinds = _gesture_episodes(block, _strokes(block))
+        kind_at = dict(zip(zip(kinds["step_id"], kinds["t_start"]), kinds["kind"]))
+        rec, episode = "IDLE", None
+
+        def close(ep):
+            t_ref = ep["t_activation"] if pd.notna(ep["t_activation"]) else ep["t_set"]
+            before = pens[pens["t_event"] <= t_ref]
+            after = pens[pens["t_event"] > t_ref]
+            pen_x = before["x"].iloc[-1] if len(before) else (after["x"].iloc[0] if len(after) else np.nan)
+            left, right = contacts_at(spans, ep["t_set"], pen_x)
+            rows.append({"session_id": session_id, "block": block_no, "step_id": ep["step_id"],
+                         "participant": block["participant"].iloc[0], "condition": block["condition"].iloc[0],
+                         "kind": kind_at.get((ep["step_id"], ep["t_start"]), "unknown"),
+                         "t_set": ep["t_set"], "activated": pd.notna(ep["t_activation"]), "slot": ep["slot"],
+                         "n_left": left, "n_right": right})
+
+        for row in block.itertuples():
+            gesture_slot = row.event == "slot_change" and row.source == "gesture"
+            entering = row.event == "rec_state" and row.rec_state != "IDLE" and rec == "IDLE"
+            if episode is None and (gesture_slot or entering or row.event == "activation"):
+                episode = {"step_id": row.step_id, "t_start": row.t_event, "t_set": row.t_event,
+                           "slot": row.slot, "t_activation": np.nan}
+            if episode is not None and pd.isna(episode["t_activation"]) and (gesture_slot or entering):
+                episode["t_set"], episode["slot"] = row.t_event, row.slot
+            if episode is not None and row.event == "activation" and pd.isna(episode["t_activation"]):
+                episode["t_activation"] = row.t_event
+            if row.event == "rec_state":
+                rec = row.rec_state
+                if episode is not None and rec == "IDLE":
+                    close(episode)
+                    episode = None
+        if episode is not None:
+            close(episode)
+    out = pd.DataFrame(rows)
+    if out.empty:
+        return out
+    # 위 단계 표(H4 와 같은 참가자)에 있는 참가자만
+    return out[out["participant"].isin(steps["participant"])].reset_index(drop=True)
+
+
+def _contact_flags(g: pd.DataFrame) -> pd.DataFrame:
+    """제스처마다 접촉 구성 0/1 열. counted_right: C3 에서 슬롯 = 왼손 + 오른손 접촉 수 (쓰는 손이 손가락으로 세어짐)."""
+    out = g.copy()
+    out["gesture"] = 1
+    out["left_only"] = ((out["n_left"] > 0) & (out["n_right"] == 0)).astype(int)
+    out["left_and_right"] = ((out["n_left"] > 0) & (out["n_right"] > 0)).astype(int)
+    out["right_only"] = ((out["n_left"] == 0) & (out["n_right"] > 0)).astype(int)
+    out["counted_right"] = ((out["condition"] == "C3") & (out["n_right"] > 0)
+                            & (out["slot"] == out["n_left"] + out["n_right"])).astype(int)
+    return out
+
+
+GESTURE_CONTACT_MEASURES = [
+    ("gesture", "제스처 (전체, 쉬기 포함)", "제스처"),
+    ("left_only", "왼손 접촉만", "제스처"),
+    ("left_and_right", "왼손 + 오른손(쓰는 손) 접촉", "제스처"),
+    ("right_only", "오른손 접촉만 (왼손 없음)", "제스처"),
+    ("counted_right", "C3: 오른손 접촉이 손가락 수에 들어감 (슬롯 = 왼손 + 오른손)", "제스처"),
+]
+
+
+def c3_wrong_pen_sources(events: pd.DataFrame, prepared: pd.DataFrame, gestures: pd.DataFrame) -> pd.DataFrame:
+    """C3 에서 펜이 틀린 획이 있었던 단계마다, 첫 번째 틀린 획 바로 앞의 제스처가 어떤 접촉으로 슬롯을 정했나.
+
+    - 틀린 획: 목표와 슬롯이 다르고, 이전 상태 획(본문)도 아닌 획 (build_steps 의 n_wrong_slot 과 같은 정의)
+    - slot_matches: 틀린 획의 슬롯 = 그 제스처가 정한 슬롯 (그 제스처 때문에 펜이 바뀌었다는 뜻)
+    - counted_right: 그 제스처에서 쓰는 손 접촉이 손가락 수에 들어갔다 (슬롯 = 왼손 + 오른손 접촉 수)
+    단계 안에 앞선 제스처가 없으면 last_* 는 비운다.
+    """
+    steps = _numeric_keys(error_steps(prepared))
+    wrong = steps[(steps["condition"] == "C3") & (steps["n_wrong_slot"] > 0)]
+    events = _numeric_keys(events[events["event"] != "pointermove"])
+    rows = []
+    for step in wrong.itertuples():
+        block = events[(events["session_id"] == step.session_id) & (events["block"] == step.block)]
+        strokes = _pen_strokes(block.sort_values("seq"))
+        own = strokes[strokes["step_id"] == step.step_id]
+        prev_state = (step.prev_slot, step.prev_size)
+        bad = own[[(s.slot != step.target_slot) and not same_state(s.slot, s.size, prev_state)
+                   for s in own.itertuples()]]
+        t_bad = bad["t_event"].min()
+        before = gestures[(gestures["session_id"] == step.session_id) & (gestures["block"] == step.block)
+                          & (gestures["step_id"] == step.step_id) & (gestures["t_set"] < t_bad)]
+        last = before.iloc[-1] if len(before) else None
+        rows.append({"participant": step.participant, "step_type": step.step_type, "n_wrong_strokes": len(bad),
+                     "has_gesture": last is not None,
+                     "slot_matches": bool(last is not None and last["slot"] in set(bad["slot"])),
+                     "counted_right": bool(last is not None and last["counted_right"] == 1),
+                     "left_only": bool(last is not None and last["left_only"] == 1)})
+    return pd.DataFrame(rows)
+
+
+def gesture_contact_breakdown(events: pd.DataFrame, prepared: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """#6 (d') 결과 표 두 개.
+
+    1) 조건 × 접촉 구성: 합계, 낸 사람, 참가자별 중앙값·범위, 한 사람의 몫 (error_breakdown 과 같은 형식)
+    2) 조건 × 제스처 결과(kind) × 접촉 구성 합계, 그리고 마지막 줄들에 C3 펜 오답 단계의 원인
+       (첫 틀린 획 바로 앞의 제스처가 그 슬롯을 정했나, 그 제스처에서 쓰는 손이 손가락으로 세어졌나)
+    """
+    g = _contact_flags(gesture_contacts(events, prepared))
+    columns = [c for c, _, _ in GESTURE_CONTACT_MEASURES]
+    per = g.groupby(["condition", "participant"])[columns].sum()
+    # 제스처가 한 번도 없던 참가자도 0 으로 넣는다 (분포의 중앙값·범위가 사람 수 기준이 되게)
+    people = error_steps(prepared)["participant"].unique()
+    rows = []
+    for column, label, unit in GESTURE_CONTACT_MEASURES:
+        for condition in ("C2", "C3"):
+            if column == "counted_right" and condition != "C3":
+                continue
+            values = (per.loc[condition, column] if condition in per.index.get_level_values("condition")
+                      else pd.Series(dtype=float)).reindex(people, fill_value=0)
+            rows.append({"measure": label, "unit": unit, "condition": condition, **spread(values)})
+    summary = pd.DataFrame(rows, columns=BREAKDOWN_COLUMNS)
+
+    by_kind = g.groupby(["condition", "kind"])[columns].sum().reset_index()
+    sources = c3_wrong_pen_sources(events, prepared, g)
+    link = pd.DataFrame([
+        {"condition": "C3", "kind": "펜 오답 단계 (전체)", "gesture": len(sources)},
+        {"condition": "C3", "kind": "└ 틀린 펜 = 바로 앞 제스처가 정한 슬롯", "gesture": int(sources["slot_matches"].sum())},
+        {"condition": "C3", "kind": "└ 그 제스처에서 쓰는 손이 손가락으로 세어짐", "gesture": int(sources["counted_right"].sum())},
+        {"condition": "C3", "kind": "  (그런 단계를 낸 사람 수)",
+         "gesture": int(sources.loc[sources["counted_right"], "participant"].nunique())},
+        {"condition": "C3", "kind": "└ 그 제스처는 왼손 접촉만", "gesture": int(sources["left_only"].sum())},
+    ])
+    return summary, pd.concat([by_kind, link], ignore_index=True)
+
+
 # ---------- 실행 ----------
 
 def main(root: str, out_dir: str | None = None) -> int:
     out = Path(out_dir) if out_dir else Path(__file__).resolve().parent / "output"
     out.mkdir(parents=True, exist_ok=True)
-    prepared = load_prepared(root)
+    events, prepared = load_all(root)
     print(f"참가자 {prepared['participant'].nunique()}명, 본과제 {len(prepared)}단계")
+    contact_summary, contact_by_kind = gesture_contact_breakdown(events, prepared)
 
     tables = {
         "보조_정밀도_구간.csv": ("#7 정밀도: 조건 차이의 신뢰구간", contrast_intervals(prepared)),
@@ -526,6 +826,10 @@ def main(root: str, out_dir: str | None = None) -> int:
         "보조_오류_단계종류별.csv": ("#6 (a)(b) 보조: 단계 종류별 합계", errors_by_step_type(prepared)),
         "보조_시작점_민감도.csv": ("#10 시작점 민감도 (사후 분석)", start_point_sensitivity(prepared)),
         "보조_학습.csv": ("#5 학습: 제시문 순번·조건 위치별 기하평균", learning_table(prepared)),
+        "보조_손위치_이전상태획.csv": ("#6 (c) 정답 전 이전 상태 획과 손 접촉 (A 위치 무관, B 왼손)",
+                                    hand_stroke_breakdown(events, prepared)),
+        "보조_손위치_제스처접촉.csv": ("#6 (d') 제스처 때 왼손·오른손 접촉", contact_summary),
+        "보조_손위치_제스처접촉_결과별.csv": ("#6 (d') 제스처 결과별 접촉 구성 + C3 펜 오답 단계", contact_by_kind),
     }
     with pd.option_context("display.width", 200, "display.max_columns", None, "display.max_colwidth", 60):
         for name, (title, table) in tables.items():
