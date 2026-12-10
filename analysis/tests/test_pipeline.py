@@ -582,13 +582,25 @@ class FigureTest(unittest.TestCase):
         self.assertEqual(mean.tolist(), [5.0, 6.0, 7.0])
         self.assertTrue(np.allclose(half, 0))
 
+    def test_far_out_uses_three_iqr_fence(self):
+        # Q1 = 0.25, Q3 = 0.55, IQR = 0.3 → 위 울타리 0.55 + 0.9 = 1.45. 1.4 는 아니고 12 만 far-out
+        values = pd.Series([0.0, 0.2, 0.3, 0.4, 0.5, 0.6, 1.4, 12.0])
+        self.assertEqual(figures.far_out(values).tolist(), [False] * 7 + [True])
+        # 값 대부분이 같아 IQR 이 0 이면 아무것도 표시하지 않는다 (오류 0 이 많은 조건)
+        self.assertFalse(figures.far_out(pd.Series([0.0] * 7 + [3.0])).any())
+
     def test_makes_all_four_figures_from_sample(self):
         with tempfile.TemporaryDirectory() as tmp, warnings.catch_warnings():
             warnings.simplefilter("ignore")
             self.assertEqual(figures.main(str(SAMPLE), tmp), 0)
             names = {p.name for p in Path(tmp).iterdir()}
+            # 시간 그림은 평균·구간·SD, 오류 그림은 중앙값·사분위 행을 값 표에 남긴다
+            time_rows = set(pd.read_csv(Path(tmp) / "fig1_h1_switch_time.csv", index_col=0).index)
+            error_rows = set(pd.read_csv(Path(tmp) / "fig3_errors.csv", header=[0, 1], index_col=0).index)
         for stem in ["fig1_h1_switch_time", "fig2_h2_size_time", "fig3_errors", "fig4_workload"]:
             self.assertTrue({f"{stem}.png", f"{stem}.svg", f"{stem}.csv"} <= names, stem)
+        self.assertTrue({"mean", "ci68_low", "ci95_high", "sd_low", "n_far_out"} <= time_rows)
+        self.assertTrue({"median", "q1", "q3", "n_far_out"} <= error_rows)
 
     def test_poster_figures_from_sample_and_settings_restored(self):
         before = (figures.FIG_MM, figures.FONT_PT, dict(figures.TICKS))

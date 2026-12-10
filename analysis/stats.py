@@ -262,7 +262,11 @@ def components(prepared: pd.DataFrame) -> pd.DataFrame:
 
 
 def order_effect(prepared: pd.DataFrame) -> dict:
-    """조건 순서상 위치(첫째·둘째·셋째)를 요인으로 본 전환 시간 one-way (H1·H2 단계 합쳐서)."""
+    """조건 순서상 위치(첫째·둘째·셋째)를 요인으로 본 전환 시간 one-way.
+
+    본문 복귀를 뺀 표시 단계 전체를 쓴다: 펜+굵기(H1), 굵기만(H2), 펜만(보조) 단계.
+    (12/6 고침: 예전 설명은 "H1·H2 단계 합쳐서"였지만, 코드는 처음부터 펜만 단계도 넣었다.)
+    """
     use = prepared[prepared["used_for_time"] & (prepared["task_type"] != "return")]
     cells = use.groupby(["participant", "order_index"], as_index=False)["log_t"].mean()
     cells = cells.rename(columns={"order_index": "condition"})   # one_way 가 condition 열을 쓴다
