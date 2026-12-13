@@ -268,9 +268,15 @@ def errors_by_step_type(prepared: pd.DataFrame) -> pd.DataFrame:
 
     어느 단계에서 생겼는지 보려는 것이다. 예: C3 의 굵기만 단계에서 펜이 틀린 획이 생기면, 굵기만 바꾸려 해도
     손가락 수로 펜을 다시 지정해야 하는 C3 의 구조 때문일 수 있다 (C2 는 1손가락 드래그라 펜이 바뀌지 않는다).
+
+    cue 열 (12/13 추가): 지시 단계(cued)와 본문 복귀 단계(return)를 나눈다. step_type 은 펜·굵기가 바뀌는지로만
+    정해져서 본문 복귀도 굵기만·펜만 단계에 섞여 있다. 그래서 "굵기만 단계에서 몇 번 틀렸나"의 분모(n_steps)를
+    지시 단계로만 잡으려면 이 열이 필요하다. 단계 표에 task_type 이 없으면(테스트용 가짜 표) 모두 cued 로 본다.
     """
     use = error_steps(prepared).assign(n_steps=1)
-    return use.groupby(["condition", "step_type"])[BY_STEP_TYPE_COLUMNS].sum().astype(int).reset_index()
+    is_return = use["task_type"].eq("return") if "task_type" in use.columns else False
+    use["cue"] = np.where(is_return, "return", "cued")
+    return use.groupby(["condition", "step_type", "cue"])[BY_STEP_TYPE_COLUMNS].sum().astype(int).reset_index()
 
 
 # ---------- #10 시작점 민감도 ----------
@@ -553,6 +559,18 @@ def fig_learning(prepared: pd.DataFrame, out: Path, name: str = "fig5_learning")
 # (d') 제스처 때 쓰는 손 접촉: 제스처의 손가락 수가 정해진 순간(C3 는 슬롯이 정해진 순간)에 닿아 있던 접촉을
 #     왼손·오른손으로 나눈다. C3 에서 슬롯 = 왼손 + 오른손 접촉 수이면, 쓰는 손 접촉이 손가락으로 세어진 것이다.
 #     오른손 접촉만 있고 왼손이 없으면, 쓰는 손만으로 제스처가 시작된 것이다.
+# (d) 늦게 닿은 손가락 (12/13 추가, 사후 분석): 인식기는 ARMED 에 들어가는 순간(첫 손가락이 120 ms 멈춘 때) 화면에
+#     닿아 있는 접촉 수로 슬롯을 정하고, 그 뒤에 닿은 손가락은 무시한다(recognition.js setState). 하프 리포트에
+#     "여러 손가락이 닿는 시차 처리"를 고치겠다고 적었지만 고치지 않았다. 그래서 손가락을 하나씩 내려놓으면 펜이 덜
+#     세어질 수 있다. 왼손만 닿아 있었는데 펜이 틀린 C3 단계가 "사람이 손가락 수를 잘못 댄 것"인지 "인식기가 너무 일찍
+#     센 것"인지 가르려고, 제스처마다 슬롯이 정해진 뒤 왼손 손가락이 더 닿았는지 본다.
+#     - 펜 전: 슬롯이 정해진 뒤 ~ 펜을 대기 전(발동하지 않았으면 제스처 끝까지)에 왼손 접촉이 동시에 더 많아졌다.
+#       인식기가 센 뒤에 손가락이 도착한 경우다.
+#     - 펜 뒤: 펜을 댄 뒤 그 펜을 떼기 전(Tune 드래그 중)에 왼손 접촉이 더 많아졌다. 손가락보다 펜이 먼저 내려온
+#       경우다. 인식기가 펜을 댈 때 다시 세더라도 펜이 틀렸을 것이다. 펜을 뗀 뒤에 더 닿은 손가락은 틀린 펜을
+#       보고 고치려던 것일 수 있어서 넣지 않는다.
+#     - 둘 다 아니면 화면에 닿은 손가락 수 그대로 세어진 것이다. 이때 펜이 틀렸다면 닿은 수 자체가 목표와 달랐다.
+#       손가락이 화면에 등록되지 않은 경우는 로그에 남지 않아서 사람의 실수와 가를 수 없다.
 #
 # 단계·참가자는 H4 와 같다 (error_steps). 새 p값은 내지 않는다.
 
@@ -586,6 +604,22 @@ def contacts_at(spans: list[tuple[float, float, float]], t: float, pen_x: float)
         return 0, 0
     left = sum(1 for x in xs if x < pen_x)
     return left, len(xs) - left
+
+
+def left_counts_between(spans: list[tuple[float, float, float]], t_from: float, t_to: float,
+                        pen_x: float) -> tuple[int, float]:
+    """#6 (d) t_from ~ t_to 사이에 동시에 닿아 있던 왼손(펜 왼쪽) 접촉의 최대 수와, 그 사이 새로 닿은 첫 왼손 접촉의 시각.
+
+    t_from 은 슬롯이 정해진 순간(ARMED 진입)이다. 인식기는 이 순간의 접촉 수로 슬롯을 정하고, 뒤에 닿은 손가락은
+    슬롯을 바꾸지 않는다. 그래서 최대 수가 t_from 때보다 크면 "인식기가 센 뒤에 손가락이 더 닿았다"는 뜻이다.
+    접촉 수는 닿는 순간에만 늘어나므로, t_from 과 새로 닿은 시각들에서만 세면 최대값을 놓치지 않는다.
+    새로 닿은 접촉이 없으면 시각은 nan. 펜 위치를 모르면 (0, nan).
+    """
+    if pd.isna(pen_x):
+        return 0, np.nan
+    landed = sorted(t0 for t0, _, x in spans if x < pen_x and t_from < t0 <= t_to)
+    most = max(contacts_at(spans, t, pen_x)[0] for t in [t_from] + landed)
+    return most, (landed[0] if landed else np.nan)
 
 
 def _pen_strokes(block: pd.DataFrame) -> pd.DataFrame:
@@ -683,6 +717,10 @@ def gesture_contacts(events: pd.DataFrame, prepared: pd.DataFrame) -> pd.DataFra
       들어간 때. 펜을 대서 발동(activation)했다면 그 앞까지만 본다. 인식기는 이 순간의 손가락 수로 슬롯을 정한다.
     - 펜 위치: 발동한 펜 다운의 x. 발동하지 않았으면 그 앞의 마지막 펜 다운 x (없으면 뒤의 첫 펜 다운).
     - 제스처의 결과(used·reverted·unchanged·rest)는 build_steps._gesture_episodes 와 같은 시작 시각으로 붙인다.
+    - #6 (d) 열: n_left_max_pen = 슬롯이 정해진 뒤 ~ 펜을 댈 때(발동 안 했으면 제스처 끝)까지 동시에 닿은 왼손 접촉의
+      최대 수, n_left_max = 그 펜을 뗄 때(gesture_commit)까지의 최대 수 (발동 안 했으면 n_left_max_pen 과 같음),
+      late_ms = 슬롯이 정해진 뒤 처음 새로 닿은 왼손 접촉이 몇 ms 늦었나(펜을 댈 때까지만 봄, 없으면 nan).
+      제스처 끝 = 인식기가 IDLE 로 돌아온 때 (끝나지 않았으면 블록 끝).
     """
     from build_steps import _gesture_episodes, _strokes   # 단계 표와 같은 제스처 분류를 쓴다
 
@@ -699,18 +737,29 @@ def gesture_contacts(events: pd.DataFrame, prepared: pd.DataFrame) -> pd.DataFra
         kinds = _gesture_episodes(block, _strokes(block))
         kind_at = dict(zip(zip(kinds["step_id"], kinds["t_start"]), kinds["kind"]))
         rec, episode = "IDLE", None
+        block_end = block["t_event"].max()
+        commits = block.loc[block["event"] == "gesture_commit", "t_event"]   # Tune 중 펜을 뗀 때
 
-        def close(ep):
-            t_ref = ep["t_activation"] if pd.notna(ep["t_activation"]) else ep["t_set"]
+        def close(ep, t_end):
+            activated = pd.notna(ep["t_activation"])
+            t_ref = ep["t_activation"] if activated else ep["t_set"]
             before = pens[pens["t_event"] <= t_ref]
             after = pens[pens["t_event"] > t_ref]
             pen_x = before["x"].iloc[-1] if len(before) else (after["x"].iloc[0] if len(after) else np.nan)
             left, right = contacts_at(spans, ep["t_set"], pen_x)
+            # (d) 슬롯이 정해진 뒤 왼손 손가락이 더 닿았나: 펜을 댈 때까지 / 그 펜을 뗄 때까지.
+            # 펜을 뗀 뒤에 더 닿은 손가락은 틀린 펜을 보고 고치려던 것일 수 있어서 세지 않는다.
+            t_pen = ep["t_activation"] if activated else t_end
+            ups = commits[commits > ep["t_activation"]] if activated else commits[:0]
+            t_lift = min(ups.min(), t_end) if len(ups) else t_end
+            most_pen, first_late = left_counts_between(spans, ep["t_set"], t_pen, pen_x)
+            most_all, _ = left_counts_between(spans, ep["t_set"], t_lift, pen_x)
             rows.append({"session_id": session_id, "block": block_no, "step_id": ep["step_id"],
                          "participant": block["participant"].iloc[0], "condition": block["condition"].iloc[0],
                          "kind": kind_at.get((ep["step_id"], ep["t_start"]), "unknown"),
-                         "t_set": ep["t_set"], "activated": pd.notna(ep["t_activation"]), "slot": ep["slot"],
-                         "n_left": left, "n_right": right})
+                         "t_set": ep["t_set"], "activated": activated, "slot": ep["slot"],
+                         "n_left": left, "n_right": right, "n_left_max_pen": most_pen, "n_left_max": most_all,
+                         "late_ms": first_late - ep["t_set"]})
 
         for row in block.itertuples():
             gesture_slot = row.event == "slot_change" and row.source == "gesture"
@@ -725,10 +774,10 @@ def gesture_contacts(events: pd.DataFrame, prepared: pd.DataFrame) -> pd.DataFra
             if row.event == "rec_state":
                 rec = row.rec_state
                 if episode is not None and rec == "IDLE":
-                    close(episode)
+                    close(episode, row.t_event)
                     episode = None
         if episode is not None:
-            close(episode)
+            close(episode, block_end)
     out = pd.DataFrame(rows)
     if out.empty:
         return out
@@ -745,8 +794,16 @@ def _contact_flags(g: pd.DataFrame) -> pd.DataFrame:
     out["right_only"] = ((out["n_left"] == 0) & (out["n_right"] > 0)).astype(int)
     out["counted_right"] = ((out["condition"] == "C3") & (out["n_right"] > 0)
                             & (out["slot"] == out["n_left"] + out["n_right"])).astype(int)
+    # #6 (d) C3 에서만: 슬롯이 정해진 뒤 왼손 손가락이 더 닿았나 (펜 전 / 펜 뒤. 펜 전이면 펜 뒤로 세지 않는다)
+    c3 = out["condition"] == "C3"
+    late_before = c3 & (out["n_left_max_pen"] > out["n_left"])
+    out["late_before_pen"] = late_before.astype(int)
+    out["late_after_pen"] = (c3 & ~late_before & (out["n_left_max"] > out["n_left"])).astype(int)
     return out
 
+
+# C3 에서만 세는 열 (C2 는 손가락 수로 펜을 정하지 않는다)
+C3_ONLY_MEASURES = {"counted_right", "late_before_pen", "late_after_pen"}
 
 GESTURE_CONTACT_MEASURES = [
     ("gesture", "제스처 (전체, 쉬기 포함)", "제스처"),
@@ -754,6 +811,8 @@ GESTURE_CONTACT_MEASURES = [
     ("left_and_right", "왼손 + 오른손(쓰는 손) 접촉", "제스처"),
     ("right_only", "오른손 접촉만 (왼손 없음)", "제스처"),
     ("counted_right", "C3: 오른손 접촉이 손가락 수에 들어감 (슬롯 = 왼손 + 오른손)", "제스처"),
+    ("late_before_pen", "C3 (d): 슬롯이 정해진 뒤 펜을 대기 전에 왼손 손가락이 더 닿음", "제스처"),
+    ("late_after_pen", "C3 (d): 펜을 댄 뒤 떼기 전에 왼손 손가락이 더 닿음", "제스처"),
 ]
 
 
@@ -763,7 +822,10 @@ def c3_wrong_pen_sources(events: pd.DataFrame, prepared: pd.DataFrame, gestures:
     - 틀린 획: 목표와 슬롯이 다르고, 이전 상태 획(본문)도 아닌 획 (build_steps 의 n_wrong_slot 과 같은 정의)
     - slot_matches: 틀린 획의 슬롯 = 그 제스처가 정한 슬롯 (그 제스처 때문에 펜이 바뀌었다는 뜻)
     - counted_right: 그 제스처에서 쓰는 손 접촉이 손가락 수에 들어갔다 (슬롯 = 왼손 + 오른손 접촉 수)
-    단계 안에 앞선 제스처가 없으면 last_* 는 비운다.
+    - (d) late_before_pen·late_after_pen: 그 제스처에서 슬롯이 정해진 뒤 왼손 손가락이 더 닿았다 (_contact_flags)
+    - (d) wrong_slot·n_left_max: 그 제스처가 정한 슬롯과, 펜을 뗄 때까지 동시에 닿은 왼손 접촉의 최대 수
+    - cue: 지시 단계(cued)인지 본문 복귀(return)인지 (errors_by_step_type 과 같은 구분)
+    단계 안에 앞선 제스처가 없으면 그 제스처에서 온 값은 False 또는 nan 이다.
     """
     steps = _numeric_keys(error_steps(prepared))
     wrong = steps[(steps["condition"] == "C3") & (steps["n_wrong_slot"] > 0)]
@@ -780,11 +842,19 @@ def c3_wrong_pen_sources(events: pd.DataFrame, prepared: pd.DataFrame, gestures:
         before = gestures[(gestures["session_id"] == step.session_id) & (gestures["block"] == step.block)
                           & (gestures["step_id"] == step.step_id) & (gestures["t_set"] < t_bad)]
         last = before.iloc[-1] if len(before) else None
-        rows.append({"participant": step.participant, "step_type": step.step_type, "n_wrong_strokes": len(bad),
-                     "has_gesture": last is not None,
-                     "slot_matches": bool(last is not None and last["slot"] in set(bad["slot"])),
-                     "counted_right": bool(last is not None and last["counted_right"] == 1),
-                     "left_only": bool(last is not None and last["left_only"] == 1)})
+        has = last is not None
+        rows.append({"participant": step.participant, "step_type": step.step_type,
+                     "cue": "return" if getattr(step, "task_type", None) == "return" else "cued",
+                     "target_slot": step.target_slot, "n_wrong_strokes": len(bad),
+                     "has_gesture": has,
+                     "slot_matches": bool(has and last["slot"] in set(bad["slot"])),
+                     "counted_right": bool(has and last["counted_right"] == 1),
+                     "left_only": bool(has and last["left_only"] == 1),
+                     "late_before_pen": bool(has and last["late_before_pen"] == 1),
+                     "late_after_pen": bool(has and last["late_after_pen"] == 1),
+                     "wrong_slot": last["slot"] if has else np.nan,
+                     "n_left": last["n_left"] if has else np.nan,
+                     "n_left_max": last["n_left_max"] if has else np.nan})
     return pd.DataFrame(rows)
 
 
@@ -803,7 +873,7 @@ def gesture_contact_breakdown(events: pd.DataFrame, prepared: pd.DataFrame) -> t
     rows = []
     for column, label, unit in GESTURE_CONTACT_MEASURES:
         for condition in ("C2", "C3"):
-            if column == "counted_right" and condition != "C3":
+            if column in C3_ONLY_MEASURES and condition != "C3":
                 continue
             values = (per.loc[condition, column] if condition in per.index.get_level_values("condition")
                       else pd.Series(dtype=float)).reindex(people, fill_value=0)
@@ -820,7 +890,23 @@ def gesture_contact_breakdown(events: pd.DataFrame, prepared: pd.DataFrame) -> t
          "gesture": int(sources.loc[sources["counted_right"], "participant"].nunique())},
         {"condition": "C3", "kind": "└ 그 제스처는 왼손 접촉만", "gesture": int(sources["left_only"].sum())},
     ])
-    return summary, pd.concat([by_kind, link], ignore_index=True)
+    # (d) 왼손만인 단계를 늦게 닿은 손가락으로 다시 나눈다
+    left = sources[sources["left_only"]]
+    stable = left[~left["late_before_pen"] & ~left["late_after_pen"]]
+    size_cued = sources[(sources["step_type"] == "size_only") & (sources["cue"] == "cued")]
+    link_d = pd.DataFrame([
+        {"condition": "C3", "kind": "  (d) └ 펜을 대기 전에 왼손 손가락이 더 닿음 (인식기가 먼저 셈)",
+         "gesture": int(left["late_before_pen"].sum())},
+        {"condition": "C3", "kind": "  (d) └ 펜을 댄 뒤 떼기 전에 왼손 손가락이 더 닿음 (펜이 먼저 내려옴)",
+         "gesture": int(left["late_after_pen"].sum())},
+        {"condition": "C3", "kind": "  (d) └ 더 닿은 손가락 없음 (닿은 수 그대로 세어짐)", "gesture": len(stable)},
+        {"condition": "C3", "kind": "  (d)     그중 목표보다 많이 댐", "gesture": int((stable["wrong_slot"] > stable["target_slot"]).sum())},
+        {"condition": "C3", "kind": "  (d)     그중 목표보다 적게 댐", "gesture": int((stable["wrong_slot"] < stable["target_slot"]).sum())},
+        {"condition": "C3", "kind": "펜 오답 단계 중 굵기만 지시 단계 (복귀 제외)", "gesture": len(size_cued)},
+        {"condition": "C3", "kind": "  (그런 단계를 낸 사람 수)", "gesture": int(size_cued["participant"].nunique())},
+        {"condition": "C3", "kind": "  └ 틀린 슬롯이 목표보다 큼", "gesture": int((size_cued["wrong_slot"] > size_cued["target_slot"]).sum())},
+    ])
+    return summary, pd.concat([by_kind, link, link_d], ignore_index=True)
 
 
 # ---------- 실행 ----------
@@ -1051,13 +1137,14 @@ def main(root: str, out_dir: str | None = None) -> int:
     tables = {
         "보조_정밀도_구간.csv": ("#7 정밀도: 조건 차이의 신뢰구간", contrast_intervals(prepared)),
         "보조_오류_분해.csv": ("#6 (a)(b) 오류 쪼개기: 종류 × 조건, 참가자별 분포", error_breakdown(prepared)),
-        "보조_오류_단계종류별.csv": ("#6 (a)(b) 보조: 단계 종류별 합계", errors_by_step_type(prepared)),
+        "보조_오류_단계종류별.csv": ("#6 (a)(b) 보조: 단계 종류(지시·복귀)별 합계", errors_by_step_type(prepared)),
         "보조_시작점_민감도.csv": ("#10 시작점 민감도 (사후 분석)", start_point_sensitivity(prepared)),
         "보조_학습.csv": ("#5 학습: 제시문 순번·조건 위치별 기하평균", learning_table(prepared)),
         "보조_손위치_이전상태획.csv": ("#6 (c) 정답 전 이전 상태 획과 손 접촉 (A 위치 무관, B 왼손)",
                                     hand_stroke_breakdown(events, prepared)),
-        "보조_손위치_제스처접촉.csv": ("#6 (d') 제스처 때 왼손·오른손 접촉", contact_summary),
-        "보조_손위치_제스처접촉_결과별.csv": ("#6 (d') 제스처 결과별 접촉 구성 + C3 펜 오답 단계", contact_by_kind),
+        "보조_손위치_제스처접촉.csv": ("#6 (d')(d) 제스처 때 왼손·오른손 접촉과 늦게 닿은 손가락", contact_summary),
+        "보조_손위치_제스처접촉_결과별.csv": ("#6 (d')(d) 제스처 결과별 접촉 구성 + C3 펜 오답 단계와 늦게 닿은 손가락",
+                                       contact_by_kind),
         "보조_검정요약.csv": ("#12 검정 요약표 + 민감도 (이상치 포함, 앞선 본문 획 없는 단계 제외, far-out 제외)",
                            hypothesis_summary(prepared, questionnaire)),
     }
