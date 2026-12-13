@@ -229,6 +229,17 @@ class ErrorBreakdownTest(unittest.TestCase):
         total = breakdown_row(sup.error_breakdown(frame), "오답 획: 펜이 틀림", "C3")["total"]
         self.assertEqual(c3["n_wrong_slot"].sum(), total)
 
+    def test_by_step_type_splits_return_steps(self):
+        """본문 복귀 단계는 같은 step_type 이어도 cue = return 으로 따로 센다 (지시 단계 분모를 따로 내려고)."""
+        frame = count_frame()
+        frame["task_type"] = "word"
+        frame.loc[frame["step_id"] == 2, "task_type"] = "return"
+        set_counts(frame, "P01", "C3", 0, n_wrong_slot=1)
+        set_counts(frame, "P02", "C3", 2, n_wrong_slot=1)
+        c3 = sup.errors_by_step_type(frame).query("condition == 'C3'").set_index("cue")
+        self.assertEqual((c3.loc["cued", "n_steps"], c3.loc["return", "n_steps"]), (4 * 2, 4))
+        self.assertEqual((c3.loc["cued", "step_wrong_slot"], c3.loc["return", "step_wrong_slot"]), (1, 1))
+
     def test_sample_totals_match_h4_components(self):
         """가짜 데이터 전체에서: 합계가 stats.h4 의 components 표와 같고, 펜 없는 되돌림 ⊂ 되돌림."""
         prepared = sup.load_prepared(SAMPLE)
@@ -507,6 +518,69 @@ class HandPositionTest(unittest.TestCase):
         self.assertTrue(sources.iloc[0]["slot_matches"])
         self.assertTrue(sources.iloc[0]["counted_right"])
         self.assertFalse(sources.iloc[0]["left_only"])
+        # 손가락 셋이 한꺼번에 닿았으므로 늦게 닿은 손가락은 없다
+        self.assertFalse(sources.iloc[0]["late_before_pen"] or sources.iloc[0]["late_after_pen"])
+
+    # ---------- #6 (d) 늦게 닿은 손가락 ----------
+
+    def test_left_counts_between(self):
+        """왼손 접촉: 0~500 (x 50), 300~500 (x 80), 600~700 (x 60). 오른쪽(x 700)은 세지 않는다."""
+        spans = [(0.0, 500.0, 50.0), (300.0, 500.0, 80.0), (600.0, 700.0, 60.0), (350.0, 400.0, 700.0)]
+        self.assertEqual(sup.left_counts_between(spans, 100.0, 400.0, 300.0), (2, 300.0))
+        most, first = sup.left_counts_between(spans, 100.0, 250.0, 300.0)
+        self.assertEqual(most, 1)
+        self.assertTrue(np.isnan(first))
+        # 하나가 떨어지고 다른 하나가 닿으면 새로 닿았어도 동시에 닿은 최대 수는 늘지 않는다
+        self.assertEqual(sup.left_counts_between(spans, 550.0, 650.0, 300.0), (1, 600.0))
+        self.assertEqual(sup.left_counts_between(spans, 100.0, 400.0, np.nan)[0], 0)
+
+    @staticmethod
+    def late_log(second_at: float, pen_at: float) -> pd.DataFrame:
+        """C3: 왼손 하나로 슬롯 1 (ARMED t = 220.1). 둘째 왼손 손가락이 second_at 에 닿는다.
+        펜은 pen_at 에 대서 발동하고 450 에 뗀다. 그 뒤 슬롯 1 로 씀 → 목표가 2 면 펜 오답."""
+        log = EventLog("C3", 3)
+        log.touch(100, 900, 20, 50.0).touch(second_at, 900, 21, 80.0)
+        log.add(220, "slot_change", source="gesture", slot=1, size=1.0)
+        log.add(220.1, "rec_state", source="gesture", slot=1, size=1.0, rec_state="ARMED")
+        log.add(pen_at, "pointerdown", source="canvas", pointer_type="pen", pointer_id=1, x=300.0, y=300.0)
+        log.add(pen_at + 1, "activation", source="gesture", slot=1, size=1.0, rec_state="ARMED")
+        log.add(pen_at + 1.1, "rec_state", source="gesture", slot=1, size=1.0, rec_state="TUNING")
+        log.add(450, "gesture_commit", source="gesture", slot=1, size=2.0)
+        log.add(450, "pointerup", source="canvas", pointer_type="pen", pointer_id=1, x=300.0, y=300.0)
+        log.add(900, "rec_state", source="gesture", slot=1, size=2.0, rec_state="IDLE")
+        log.stroke(950, 1, 2.0)
+        return log.frame()
+
+    def late_result(self, second_at: float, pen_at: float) -> tuple[pd.Series, pd.Series]:
+        events, steps = self.late_log(second_at, pen_at), step_rows(target_slot=2, n_wrong_slot=1)
+        g = sup._contact_flags(sup.gesture_contacts(events, steps))
+        self.assertEqual(len(g), 1)
+        sources = sup.c3_wrong_pen_sources(events, steps, g)
+        self.assertEqual(len(sources), 1)
+        return g.iloc[0], sources.iloc[0]
+
+    def test_finger_landing_after_the_count_before_the_pen(self):
+        """둘째 손가락이 ARMED 뒤(300), 펜 전(400)에 닿음 → 인식기가 먼저 셈. 목표 2 = 결국 닿은 수."""
+        gesture, source = self.late_result(second_at=300, pen_at=400)
+        self.assertEqual((gesture["n_left"], gesture["n_left_max_pen"], gesture["slot"]), (1, 2, 1))
+        self.assertEqual((gesture["late_before_pen"], gesture["late_after_pen"]), (1, 0))
+        self.assertAlmostEqual(gesture["late_ms"], 300 - 220.1)
+        self.assertTrue(source["left_only"] and source["late_before_pen"])
+        self.assertEqual((source["wrong_slot"], source["target_slot"], source["n_left_max"]), (1, 2, 2))
+
+    def test_finger_landing_after_the_pen(self):
+        """펜(250)이 둘째 손가락(320)보다 먼저 내려옴, 펜을 떼기(450) 전 → 펜 뒤로 센다."""
+        gesture, source = self.late_result(second_at=320, pen_at=250)
+        self.assertEqual((gesture["n_left_max_pen"], gesture["n_left_max"]), (1, 2))
+        self.assertEqual((gesture["late_before_pen"], gesture["late_after_pen"]), (0, 1))
+        self.assertTrue(np.isnan(gesture["late_ms"]))
+        self.assertTrue(source["late_after_pen"] and not source["late_before_pen"])
+
+    def test_finger_added_after_the_pen_lifts_is_not_late(self):
+        """펜을 뗀 뒤(500)에 더한 손가락은 틀린 펜을 고치려던 것일 수 있어서 세지 않는다."""
+        gesture, source = self.late_result(second_at=500, pen_at=250)
+        self.assertEqual((gesture["late_before_pen"], gesture["late_after_pen"]), (0, 0))
+        self.assertFalse(source["late_before_pen"] or source["late_after_pen"])
 
     def test_runs_on_sample(self):
         events, prepared = sup.load_all(SAMPLE)
